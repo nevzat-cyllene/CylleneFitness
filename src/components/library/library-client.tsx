@@ -15,7 +15,6 @@ export function LibraryClient() {
   const locale = useLocale() as "tr" | "en";
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState<MuscleGroup | "all">("all");
-  const [side, setSide] = useState<"front" | "back">("front");
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const list = useMemo(() => {
@@ -43,13 +42,8 @@ export function LibraryClient() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-        <BodyMap
-          selected={muscle}
-          onSelect={setMuscle}
-          side={side}
-          onSideChange={setSide}
-        />
+      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+        <BodyMap selected={muscle} onSelect={setMuscle} />
 
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
