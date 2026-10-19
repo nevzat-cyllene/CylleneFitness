@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
+  // Prefer PostCSS Tailwind pipeline over turbopack CSS loader quirks
+  turbopack: {},
 };
 
 export default withNextIntl(nextConfig);
