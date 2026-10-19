@@ -141,7 +141,13 @@
     "demo": "Form demosu",
     "steps": "Adımlar",
     "cues": "İpuçları",
-    "howTo": "Nasıl yapılır"
+    "howTo": "Nasıl yapılır",
+    "activationTitle": "Kas aktivasyonu (EMG)",
+    "scoreOf": "{score}/{max}",
+    "noActivationData": "Bu hareket için yayınlanmış EMG karşılaştırması yok — uydurma puan göstermiyoruz.",
+    "activationDisclaimer": "Puanlar yayınlanmış %MVIC / normalize EMG değerlerinden (÷10) türetilir. EMG elektrik aktivitesini ölçer; hipertrofi veya antrenman etkisi garantisi değildir. Tıbbi tavsiye değildir.",
+    "mvicHint": "Çalışmada bildirilen değer: %{pct}",
+    "sources": "Bu hareketin kaynakları"
   },
   "programs": {
     "title": "Programlar",

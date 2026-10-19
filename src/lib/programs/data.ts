@@ -232,9 +232,9 @@ export const PROGRAMS: Program[] = [
         title_en: "Core B",
         focus: ["core"],
         exerciseIds: [
-          "hollow-hold",
+          "dead-bug",
           "db-russian-twist",
-          "db-woodchop",
+          "bicycle-crunch",
           "db-side-bend",
           "plank",
         ],

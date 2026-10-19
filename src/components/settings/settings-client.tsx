@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { ActivityLevel, Experience, Goal } from "@/lib/types";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
 import type { Sex } from "@/lib/types";
+import { ScienceSourcesFooter } from "@/components/science-sources";
 
 export function SettingsClient() {
   const t = useTranslations("settings");
@@ -335,17 +336,10 @@ export function SettingsClient() {
         {t("logout")}
       </Button>
 
-      <p className="text-center text-[11px] leading-relaxed text-muted">
-        Exercise media: AscendAPI / ExerciseDB (non-commercial).{" "}
-        <a
-          href="https://ascendapi.com"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          ascendapi.com
-        </a>
-      </p>
+      <ScienceSourcesFooter
+        locale={locale === "tr" ? "tr" : "en"}
+        className="text-center text-[11px] leading-relaxed text-muted"
+      />
     </div>
   );
 }

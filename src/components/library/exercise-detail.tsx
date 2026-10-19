@@ -2,6 +2,8 @@
 
 import type { Exercise } from "@/lib/types";
 import { ExerciseDemo } from "@/components/exercise/exercise-demo";
+import { MuscleActivationPanel } from "@/components/library/muscle-activation";
+import { ScienceSourcesFooter } from "@/components/science-sources";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -13,10 +15,22 @@ export function ExerciseDetail({
 }: {
   exercise: Exercise;
   locale: "tr" | "en";
-  labels: { demo: string; steps: string; cues: string; muscle: string };
+  labels: {
+    demo: string;
+    steps: string;
+    cues: string;
+    muscle: string;
+    activationTitle: string;
+    scoreOf: string;
+    noActivationData: string;
+    activationDisclaimer: string;
+    mvicHint: string;
+    sources: string;
+  };
 }) {
   const name = locale === "tr" ? exercise.name_tr : exercise.name_en;
-  const steps = locale === "tr" ? exercise.instructions_tr : exercise.instructions_en;
+  const steps =
+    locale === "tr" ? exercise.instructions_tr : exercise.instructions_en;
   const cues = locale === "tr" ? exercise.cues_tr : exercise.cues_en;
 
   return (
@@ -64,8 +78,22 @@ export function ExerciseDetail({
               ))}
             </ul>
           </div>
+          <MuscleActivationPanel
+            exercise={exercise}
+            locale={locale}
+            labels={{
+              title: labels.activationTitle,
+              scoreOf: labels.scoreOf,
+              noData: labels.noActivationData,
+              disclaimer: labels.activationDisclaimer,
+              mvicHint: labels.mvicHint,
+              sources: labels.sources,
+            }}
+          />
         </div>
       </div>
+
+      <ScienceSourcesFooter locale={locale} />
     </motion.div>
   );
 }

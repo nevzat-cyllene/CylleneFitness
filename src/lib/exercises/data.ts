@@ -1,5 +1,6 @@
 import type { Exercise, MuscleGroup, MovementPattern, Equipment, Difficulty } from "@/lib/types";
 import { gifForSlug } from "@/lib/exercises/gif-map";
+import { activationForSlug } from "@/lib/exercises/emg-evidence";
 
 type Seed = {
   slug: string;
@@ -42,6 +43,7 @@ function ex(s: Seed): Exercise {
     demo_mp4_url: s.demo,
     gif_url: gifForSlug(s.slug),
     poster_hue: s.hue,
+    muscle_activation: activationForSlug(s.slug),
   };
 }
 
@@ -946,26 +948,26 @@ const SEED: Seed[] = [
     steps_en: ["Start in plank", "Drive knees to chest", "Keep a steady pace"],
   },
   {
-    slug: "db-woodchop",
-    name_tr: "Woodchop",
-    name_en: "Dumbbell Woodchop",
+    slug: "bicycle-crunch",
+    name_tr: "Bisiklet Crunch",
+    name_en: "Bicycle Crunch",
     muscle: "core",
-    secondary: ["shoulders"],
+    equipment: ["bodyweight"],
     pattern: "crunch",
     hue: 198,
     difficulty: "intermediate",
     steps_tr: [
-      "Ayaklar omuz genişliği; dambılı bir kalça yanında tut",
-      "Kalça ve omurgayı birlikte döndürerek karşı omuza çapraz kaldır",
-      "Aynı yoldan kontrollü in; dizleri kilitleme, belini burkma",
+      "Sırtüstü uzan, eller hafifçe başın yanında (boynu çekme)",
+      "Bir dizi göğse çekerken karşı dirseği o dize doğru döndür",
+      "Tarafları kontrollü değiştir; bel yere yapışık kalsın",
     ],
     steps_en: [
-      "Feet shoulder-width; hold a DB beside one hip",
-      "Rotate hips and torso together as you chop to the opposite shoulder",
-      "Return on the same path — don't twist only the low back",
+      "Lie on your back; hands lightly by the head (don't pull the neck)",
+      "Bring one knee toward the chest while rotating the opposite elbow toward it",
+      "Alternate sides with control; keep the low back pressed down",
     ],
-    cues_tr: ["Hareket kalça+gövde ile", "Hafif kilo"],
-    cues_en: ["Move from hips + torso together", "Keep the load light"],
+    cues_tr: ["Tempo kontrollü", "Bel ağrırsa bırak"],
+    cues_en: ["Controlled tempo", "Stop if the low back hurts"],
   },
   {
     slug: "leg-raise",
@@ -987,28 +989,6 @@ const SEED: Seed[] = [
     ],
     cues_tr: ["Bel yere yapışık kalsın", "Sallanma yok"],
     cues_en: ["Keep low back pressed down", "No swinging"],
-  },
-  {
-    slug: "hollow-hold",
-    name_tr: "Hollow Hold",
-    name_en: "Hollow Hold",
-    muscle: "core",
-    equipment: ["bodyweight"],
-    pattern: "plank",
-    hue: 208,
-    difficulty: "intermediate",
-    steps_tr: [
-      "Sırtüstü uzan; belini yere bastır (hollow)",
-      "Omuzları ve bacakları biraz yerden kaldır, kollar önde veya yanlarda",
-      "Nefes alarak pozisyonu tut; bel kalkarsa bacakları yükseltme / dizleri bük",
-    ],
-    steps_en: [
-      "Lie on your back and press the low back into the floor (hollow)",
-      "Lift shoulders and legs slightly; arms forward or by sides",
-      "Hold while breathing; if the back arches, bend knees or lower legs",
-    ],
-    cues_tr: ["Kalite > süre", "Bel ağrırsa dur"],
-    cues_en: ["Quality over time", "Stop if the low back hurts"],
   },
 
   // FULL BODY

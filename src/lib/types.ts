@@ -35,6 +35,16 @@ export type Sex = "male" | "female";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "active";
 export type NutritionSource = "calculated" | "manual";
 
+export interface MuscleActivationScore {
+  muscle: MuscleGroup;
+  /** 0–10 from published %MVIC (see emg-evidence). */
+  score: number;
+  max: 10;
+  /** %MVIC reported in the cited study (for transparency). */
+  mvic_pct: number;
+  evidenceIds: string[];
+}
+
 export interface Exercise {
   id: string;
   slug: string;
@@ -52,6 +62,8 @@ export interface Exercise {
   demo_mp4_url?: string;
   gif_url?: string;
   poster_hue: number;
+  /** Only present when peer-reviewed EMG data exists for this movement. */
+  muscle_activation?: MuscleActivationScore[];
 }
 
 export interface ProgramDay {

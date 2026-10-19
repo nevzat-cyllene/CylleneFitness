@@ -141,7 +141,13 @@
     "demo": "Form demo",
     "steps": "Steps",
     "cues": "Cues",
-    "howTo": "How to"
+    "howTo": "How to",
+    "activationTitle": "Muscle activation (EMG)",
+    "scoreOf": "{score}/{max}",
+    "noActivationData": "No published EMG comparison for this movement — we do not invent scores.",
+    "activationDisclaimer": "Scores are derived from published %MVIC / normalized EMG (÷10). EMG measures electrical activity; it is not a hypertrophy or training-effect guarantee. Not medical advice.",
+    "mvicHint": "Value reported in the study: {pct}%",
+    "sources": "Sources for this exercise"
   },
   "programs": {
     "title": "Programs",

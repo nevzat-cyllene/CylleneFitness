@@ -74,7 +74,7 @@ export const EXERCISE_GIF_MAP: Record<string, string> = {
   "dead-bug": "https://static.exercisedb.dev/media/iny3m5y.gif",
   "mountain-climber": "https://static.exercisedb.dev/media/RJgzwny.gif",
   "leg-raise": "https://static.exercisedb.dev/media/WhuFnR7.gif",
-  // woodchop / hollow-hold: no trustworthy free GIF match → omitted on purpose
+  "bicycle-crunch": "https://static.exercisedb.dev/media/1ZFqTDN.gif",
 
   // Full body
   "burpee": "https://static.exercisedb.dev/media/dK9394r.gif",
