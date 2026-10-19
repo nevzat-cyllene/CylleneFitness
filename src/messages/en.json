@@ -1,0 +1,143 @@
+{
+  "brand": "CylleneFitness",
+  "tagline": "Home dumbbells. Real progress.",
+  "heroSub": "Fast workout logging, form demos, metrics and nutrition — in one app.",
+  "cta": {
+    "start": "Get Started",
+    "login": "Log in",
+    "signup": "Sign up",
+    "google": "Continue with Google",
+    "continue": "Continue",
+    "save": "Save",
+    "startWorkout": "Start Workout",
+    "finish": "Finish",
+    "addSet": "Add Set",
+    "logWater": "+250 ml",
+    "addMeal": "Add meal"
+  },
+  "nav": {
+    "dashboard": "Home",
+    "library": "Exercises",
+    "programs": "Programs",
+    "progress": "Progress",
+    "nutrition": "Nutrition",
+    "settings": "Settings",
+    "workout": "Workout"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "noAccount": "No account?",
+    "hasAccount": "Already have an account?",
+    "loginTitle": "Welcome back",
+    "signupTitle": "Join CylleneFitness",
+    "magicHint": "Secure sign-in with Supabase"
+  },
+  "onboarding": {
+    "title": "Pick your focus",
+    "goal": "Primary goal",
+    "experience": "Level",
+    "days": "Days per week?",
+    "goals": {
+      "muscle": "Build muscle",
+      "fat_loss": "Lose fat",
+      "strength": "Get stronger",
+      "general": "General fitness"
+    },
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    }
+  },
+  "dashboard": {
+    "greeting": "Hey",
+    "today": "Today's workout",
+    "streak": "Streak",
+    "streakUnit": "days",
+    "lastMetric": "Latest metrics",
+    "quickStart": "Quick start",
+    "noProgram": "Pick a program to begin",
+    "recent": "Recent sessions",
+    "emptySessions": "No workouts yet — let's go."
+  },
+  "library": {
+    "title": "Exercise Library",
+    "search": "Search exercises…",
+    "all": "All",
+    "equipment": "Equipment",
+    "muscles": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "legs": "Legs",
+      "glutes": "Glutes",
+      "core": "Core",
+      "full_body": "Full Body"
+    },
+    "demo": "Form demo",
+    "steps": "Steps",
+    "cues": "Cues",
+    "howTo": "How to"
+  },
+  "programs": {
+    "title": "Programs",
+    "days": "days/week",
+    "startDay": "Start this day",
+    "select": "Set as active"
+  },
+  "workout": {
+    "rest": "Rest",
+    "skipRest": "Skip",
+    "weight": "kg",
+    "reps": "Reps",
+    "prev": "Previous",
+    "set": "Set",
+    "complete": "Complete set",
+    "finishedTitle": "Crushing it!",
+    "finishedSub": "Session saved.",
+    "pr": "New PR!"
+  },
+  "progress": {
+    "title": "Progress",
+    "weight": "Weight",
+    "waist": "Waist",
+    "height": "Height",
+    "addMetric": "Add measurement",
+    "volume": "Volume (kg×reps)",
+    "prs": "Personal records",
+    "notes": "Notes"
+  },
+  "nutrition": {
+    "title": "Nutrition",
+    "calories": "Calories",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "water": "Water",
+    "templates": "Meal templates",
+    "today": "Today",
+    "targets": "Targets",
+    "manual": "Add manually"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "units": "Units",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "logout": "Log out",
+    "profile": "Profile"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "back": "Back",
+    "kg": "kg",
+    "cm": "cm",
+    "ml": "ml"
+  }
+}

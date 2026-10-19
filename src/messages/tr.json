@@ -1,0 +1,143 @@
+{
+  "brand": "CylleneFitness",
+  "tagline": "Evde dambıl. Gerçek ilerleme.",
+  "heroSub": "Hızlı antrenman kaydı, form demoları, ölçüm ve beslenme — tek uygulamada.",
+  "cta": {
+    "start": "Hemen Başla",
+    "login": "Giriş Yap",
+    "signup": "Kayıt Ol",
+    "google": "Google ile devam et",
+    "continue": "Devam",
+    "save": "Kaydet",
+    "startWorkout": "Antrenmanı Başlat",
+    "finish": "Bitir",
+    "addSet": "Set Ekle",
+    "logWater": "+250 ml",
+    "addMeal": "Öğün Ekle"
+  },
+  "nav": {
+    "dashboard": "Panel",
+    "library": "Hareketler",
+    "programs": "Programlar",
+    "progress": "İlerleme",
+    "nutrition": "Beslenme",
+    "settings": "Ayarlar",
+    "workout": "Antrenman"
+  },
+  "auth": {
+    "email": "E-posta",
+    "password": "Şifre",
+    "name": "İsim",
+    "noAccount": "Hesabın yok mu?",
+    "hasAccount": "Zaten hesabın var mı?",
+    "loginTitle": "Tekrar hoş geldin",
+    "signupTitle": "CylleneFitness'e katıl",
+    "magicHint": "Supabase ile güvenli giriş"
+  },
+  "onboarding": {
+    "title": "Hedefini seç",
+    "goal": "Ana hedef",
+    "experience": "Seviye",
+    "days": "Haftada kaç gün?",
+    "goals": {
+      "muscle": "Kas kazan",
+      "fat_loss": "Yağ yak",
+      "strength": "Güçlen",
+      "general": "Genel form"
+    },
+    "levels": {
+      "beginner": "Başlangıç",
+      "intermediate": "Orta",
+      "advanced": "İleri"
+    }
+  },
+  "dashboard": {
+    "greeting": "Merhaba",
+    "today": "Bugünkü antrenman",
+    "streak": "Seri",
+    "streakUnit": "gün",
+    "lastMetric": "Son ölçüm",
+    "quickStart": "Hızlı başlat",
+    "noProgram": "Bir program seçerek başla",
+    "recent": "Son seanslar",
+    "emptySessions": "Henüz antrenman yok — hadi kıralım."
+  },
+  "library": {
+    "title": "Hareket Kütüphanesi",
+    "search": "Hareket ara…",
+    "all": "Tümü",
+    "equipment": "Ekipman",
+    "muscles": {
+      "chest": "Göğüs",
+      "back": "Sırt",
+      "shoulders": "Omuz",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "legs": "Bacak",
+      "glutes": "Kalça",
+      "core": "Karın",
+      "full_body": "Full Body"
+    },
+    "demo": "Form demosu",
+    "steps": "Adımlar",
+    "cues": "İpuçları",
+    "howTo": "Nasıl yapılır"
+  },
+  "programs": {
+    "title": "Programlar",
+    "days": "gün/hafta",
+    "startDay": "Bu günü başlat",
+    "select": "Aktif program yap"
+  },
+  "workout": {
+    "rest": "Dinlenme",
+    "skipRest": "Atla",
+    "weight": "kg",
+    "reps": "Tekrar",
+    "prev": "Önceki",
+    "set": "Set",
+    "complete": "Set tamam",
+    "finishedTitle": "Harika iş!",
+    "finishedSub": "Seans kaydedildi.",
+    "pr": "Yeni PR!"
+  },
+  "progress": {
+    "title": "İlerleme",
+    "weight": "Kilo",
+    "waist": "Bel",
+    "height": "Boy",
+    "addMetric": "Ölçüm ekle",
+    "volume": "Hacim (kg×rep)",
+    "prs": "Kişisel rekorlar",
+    "notes": "Not"
+  },
+  "nutrition": {
+    "title": "Beslenme",
+    "calories": "Kalori",
+    "protein": "Protein",
+    "carbs": "Karb",
+    "fat": "Yağ",
+    "water": "Su",
+    "templates": "Hazır öğünler",
+    "today": "Bugün",
+    "targets": "Hedefler",
+    "manual": "Manuel ekle"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "units": "Birim",
+    "metric": "Metrik",
+    "imperial": "Imperial",
+    "logout": "Çıkış yap",
+    "profile": "Profil"
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "error": "Bir şeyler ters gitti",
+    "back": "Geri",
+    "kg": "kg",
+    "cm": "cm",
+    "ml": "ml"
+  }
+}

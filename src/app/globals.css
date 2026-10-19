@@ -1,26 +1,228 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f7f2;
+  --foreground: #0f1a14;
+  --muted: #5c6b62;
+  --card: rgba(255, 255, 255, 0.72);
+  --card-solid: #ffffff;
+  --border: rgba(15, 26, 20, 0.08);
+  --accent: #1f6b4a;
+  --accent-soft: #d7f0e4;
+  --accent-strong: #0d3d2a;
+  --warn: #e8a317;
+  --danger: #d64545;
+  --glow: rgba(31, 107, 74, 0.18);
+  --radius: 1rem;
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-card: var(--card-solid);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
+  --color-border: var(--border);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  margin: 0;
+  min-height: 100%;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(31, 107, 74, 0.16), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(232, 163, 23, 0.12), transparent 50%),
+    linear-gradient(180deg, #f7faf6 0%, #eef3ec 45%, #f4f7f2 100%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.glass {
+  background: var(--card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 40px rgba(15, 26, 20, 0.06);
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 26, 20, 0.06) 25%,
+    rgba(15, 26, 20, 0.12) 50%,
+    rgba(15, 26, 20, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes press-move {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-18%) scale(0.96);
+  }
+}
+
+@keyframes curl-move {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-55deg);
+  }
+}
+
+@keyframes squat-move {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(14%);
+  }
+}
+
+@keyframes row-move {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-16%);
+  }
+}
+
+@keyframes raise-move {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-70deg);
+  }
+}
+
+@keyframes crunch-move {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes plank-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.04);
+  }
+}
+
+.pattern-press {
+  animation: press-move 1.4s ease-in-out infinite;
+}
+.pattern-curl {
+  animation: curl-move 1.3s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+.pattern-squat,
+.pattern-lunge,
+.pattern-hinge {
+  animation: squat-move 1.5s ease-in-out infinite;
+}
+.pattern-row,
+.pattern-fly,
+.pattern-kickback {
+  animation: row-move 1.3s ease-in-out infinite;
+}
+.pattern-raise,
+.pattern-carry {
+  animation: raise-move 1.4s ease-in-out infinite;
+  transform-origin: bottom left;
+}
+.pattern-crunch {
+  animation: crunch-move 1.4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+.pattern-plank {
+  animation: plank-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pattern-press,
+  .pattern-curl,
+  .pattern-squat,
+  .pattern-lunge,
+  .pattern-hinge,
+  .pattern-row,
+  .pattern-fly,
+  .pattern-kickback,
+  .pattern-raise,
+  .pattern-carry,
+  .pattern-crunch,
+  .pattern-plank,
+  .skeleton {
+    animation: none !important;
+  }
 }
