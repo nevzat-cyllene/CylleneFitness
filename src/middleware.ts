@@ -18,12 +18,6 @@ const protectedPaths = [
 
 export async function middleware(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request);
-  const intlResponse = intlMiddleware(request);
-
-  // Copy refreshed auth cookies onto the intl response
-  supabaseResponse.cookies.getAll().forEach((cookie) => {
-    intlResponse.cookies.set(cookie.name, cookie.value);
-  });
 
   const pathname = request.nextUrl.pathname;
   const locale = routing.locales.find(
@@ -40,8 +34,19 @@ export async function middleware(request: NextRequest) {
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale ?? routing.defaultLocale}/login`;
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    // Preserve any refreshed auth cookies (with options)
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
   }
+
+  const intlResponse = intlMiddleware(request);
+  // Copy refreshed auth cookies onto the intl response (keep path/sameSite/etc.)
+  supabaseResponse.cookies.getAll().forEach((cookie) => {
+    intlResponse.cookies.set(cookie);
+  });
 
   return intlResponse;
 }
