@@ -14,9 +14,12 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  Legend,
 } from "recharts";
 import { getExercise } from "@/lib/exercises/data";
 import { motion } from "framer-motion";
+import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
+import type { ActivityLevel, Goal, Sex } from "@/lib/types";
 
 type Metric = {
   id: string;
@@ -34,11 +37,26 @@ type PR = {
   achieved_at: string;
 };
 
+function movingAverage(
+  points: { date: string; weight: number | null }[],
+  window = 7,
+) {
+  return points.map((_, i) => {
+    const slice = points.slice(Math.max(0, i - window + 1), i + 1);
+    const vals = slice
+      .map((p) => p.weight)
+      .filter((w): w is number => w != null);
+    if (!vals.length) return null;
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  });
+}
+
 export function ProgressClient() {
   const t = useTranslations("progress");
   const locale = useLocale() as "tr" | "en";
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [prs, setPrs] = useState<PR[]>([]);
+  const [adherence, setAdherence] = useState({ hit: 0, total: 0 });
   const [weight, setWeight] = useState("");
   const [waist, setWaist] = useState("");
   const [height, setHeight] = useState("");
@@ -50,37 +68,143 @@ export function ProgressClient() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    const [{ data: m }, { data: p }] = await Promise.all([
-      supabase
-        .from("body_metrics")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("recorded_at", { ascending: true })
-        .limit(60),
-      supabase
-        .from("personal_records")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("achieved_at", { ascending: false })
-        .limit(20),
-    ]);
+    const [{ data: m }, { data: p }, { data: targets }, { data: logs }] =
+      await Promise.all([
+        supabase
+          .from("body_metrics")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("recorded_at", { ascending: true })
+          .limit(60),
+        supabase
+          .from("personal_records")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("achieved_at", { ascending: false })
+          .limit(20),
+        supabase
+          .from("nutrition_targets")
+          .select("calories")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("nutrition_logs")
+          .select("logged_on, calories")
+          .eq("user_id", user.id)
+          .gte(
+            "logged_on",
+            new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
+          ),
+      ]);
     setMetrics((m as Metric[]) ?? []);
     setPrs((p as PR[]) ?? []);
+
+    const calTarget = targets?.calories ?? 2200;
+    const byDay = new Map<string, number>();
+    for (const row of logs ?? []) {
+      byDay.set(
+        row.logged_on,
+        (byDay.get(row.logged_on) ?? 0) + (row.calories ?? 0),
+      );
+    }
+    let hit = 0;
+    for (const total of byDay.values()) {
+      if (Math.abs(total - calTarget) / calTarget <= 0.1) hit += 1;
+    }
+    setAdherence({ hit, total: Math.max(byDay.size, 7) });
   }
 
   useEffect(() => {
     void load();
   }, []);
 
-  const chartData = useMemo(
-    () =>
-      metrics.map((m) => ({
-        date: m.recorded_at.slice(5),
-        weight: m.weight_kg,
-        waist: m.waist_cm,
-      })),
-    [metrics],
-  );
+  const chartData = useMemo(() => {
+    const base = metrics.map((m) => ({
+      date: m.recorded_at.slice(5),
+      weight: m.weight_kg,
+      waist: m.waist_cm,
+    }));
+    const trend = movingAverage(base);
+    return base.map((row, i) => ({
+      ...row,
+      trend: trend[i],
+    }));
+  }, [metrics]);
+
+  async function maybeRecalcTargets(newWeightKg: number) {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select(
+        "sex, birth_year, height_cm, goal, activity_level, days_per_week, weekly_rate_pct, target_weight_kg",
+      )
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const { data: existing } = await supabase
+      .from("nutrition_targets")
+      .select("source")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (existing?.source === "manual") return;
+
+    const recent = await supabase
+      .from("body_metrics")
+      .select("weight_kg, recorded_at")
+      .eq("user_id", user.id)
+      .not("weight_kg", "is", null)
+      .order("recorded_at", { ascending: false })
+      .limit(14);
+
+    const weights = (recent.data ?? [])
+      .map((r) => r.weight_kg as number)
+      .filter(Boolean);
+    if (weights.length < 2) return;
+
+    const latestAvg =
+      weights.slice(0, Math.min(7, weights.length)).reduce((a, b) => a + b, 0) /
+      Math.min(7, weights.length);
+    const older = weights.slice(Math.min(7, weights.length));
+    if (!older.length) return;
+    const olderAvg = older.reduce((a, b) => a + b, 0) / older.length;
+    const changePct = Math.abs((latestAvg - olderAvg) / olderAvg) * 100;
+
+    if (changePct < 1.5) return;
+
+    const plan = targetsFromProfile(
+      {
+        sex: profile?.sex as Sex | null,
+        birth_year: profile?.birth_year ?? null,
+        height_cm: profile?.height_cm ?? null,
+        goal: profile?.goal as Goal | null,
+        activity_level: profile?.activity_level as ActivityLevel | null,
+        days_per_week: profile?.days_per_week ?? null,
+        weekly_rate_pct: profile?.weekly_rate_pct ?? null,
+        target_weight_kg: profile?.target_weight_kg ?? null,
+      },
+      newWeightKg,
+    );
+    if (!plan) return;
+
+    await supabase.from("nutrition_targets").upsert({
+      user_id: user.id,
+      calories: plan.calories,
+      protein: plan.protein,
+      carbs: plan.carbs,
+      fat: plan.fat,
+      water_ml: plan.waterMl,
+      source: "calculated",
+      bmr: plan.bmr,
+      tdee: plan.tdee,
+      updated_at: new Date().toISOString(),
+    });
+  }
 
   async function addMetric() {
     const supabase = createClient();
@@ -88,9 +212,10 @@ export function ProgressClient() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
+    const weightNum = weight ? Number(weight) : null;
     const { error } = await supabase.from("body_metrics").insert({
       user_id: user.id,
-      weight_kg: weight ? Number(weight) : null,
+      weight_kg: weightNum,
       waist_cm: waist ? Number(waist) : null,
       height_cm: height ? Number(height) : null,
       notes: notes || null,
@@ -98,6 +223,7 @@ export function ProgressClient() {
     if (error) toast.error(error.message);
     else {
       toast.success("OK");
+      if (weightNum) void maybeRecalcTargets(weightNum);
       setWeight("");
       setWaist("");
       setHeight("");
@@ -140,25 +266,52 @@ export function ProgressClient() {
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
+        <p className="mt-2 text-xs text-muted">{t("waistHint")}</p>
         <Button className="mt-3" onClick={() => void addMetric()}>
           {t("addMetric")}
         </Button>
       </div>
 
-      <div className="glass h-72 rounded-2xl p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="glass rounded-2xl p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {t("adherence")}
+          </p>
+          <p className="mt-2 font-display text-3xl text-accent">
+            {t("adherenceDays", {
+              hit: adherence.hit,
+              total: Math.min(7, adherence.total),
+            })}
+          </p>
+          <p className="mt-1 text-xs text-muted">{t("adherenceHint")}</p>
+        </div>
+      </div>
+
+      <div className="glass h-80 rounded-2xl p-4">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,26,20,0.08)" />
             <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
             <Tooltip />
+            <Legend />
             <Line
               type="monotone"
               dataKey="weight"
               stroke="#1f6b4a"
-              strokeWidth={2.5}
+              strokeWidth={2}
               dot={false}
               name={t("weight")}
+              animationDuration={700}
+              opacity={0.45}
+            />
+            <Line
+              type="monotone"
+              dataKey="trend"
+              stroke="#1f6b4a"
+              strokeWidth={2.5}
+              dot={false}
+              name={t("trend")}
               animationDuration={700}
             />
             <Line
@@ -177,9 +330,7 @@ export function ProgressClient() {
       <section>
         <h2 className="font-display text-2xl">{t("prs")}</h2>
         <div className="mt-3 space-y-2">
-          {prs.length === 0 && (
-            <p className="text-sm text-muted">—</p>
-          )}
+          {prs.length === 0 && <p className="text-sm text-muted">—</p>}
           {prs.map((pr) => {
             const ex = getExercise(pr.exercise_id);
             const name = ex

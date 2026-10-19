@@ -31,6 +31,9 @@ export type MovementPattern =
 
 export type Goal = "muscle" | "fat_loss" | "strength" | "general";
 export type Experience = "beginner" | "intermediate" | "advanced";
+export type Sex = "male" | "female";
+export type ActivityLevel = "sedentary" | "light" | "moderate" | "active";
+export type NutritionSource = "calculated" | "manual";
 
 export interface Exercise {
   id: string;
@@ -93,8 +96,27 @@ export interface Profile {
   experience: Experience | null;
   days_per_week: number | null;
   height_cm: number | null;
+  sex: Sex | null;
+  birth_year: number | null;
+  activity_level: ActivityLevel | null;
+  target_weight_kg: number | null;
+  weekly_rate_pct: number | null;
   onboarding_done: boolean;
   unit_system: "metric" | "imperial";
+  active_program_id: string | null;
+}
+
+export interface NutritionTarget {
+  user_id: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  water_ml: number;
+  source: NutritionSource;
+  bmr: number | null;
+  tdee: number | null;
+  updated_at?: string;
 }
 
 export interface BodyMetric {

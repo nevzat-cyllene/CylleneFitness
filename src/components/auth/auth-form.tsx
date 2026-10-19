@@ -52,7 +52,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           password,
           options: {
             data: { full_name: name, locale },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/${locale}/dashboard`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/${locale}/onboarding`,
           },
         });
         if (error) throw error;
@@ -60,12 +60,21 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         router.push("/onboarding");
         router.refresh();
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
-        router.push("/dashboard");
+        let dest = "/dashboard";
+        if (data.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("onboarding_done")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          if (!profile?.onboarding_done) dest = "/onboarding";
+        }
+        router.push(dest);
         router.refresh();
       }
     } catch (err) {
@@ -81,7 +90,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/${locale}/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/${locale}/onboarding`,
       },
     });
     if (error) {

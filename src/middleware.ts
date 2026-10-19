@@ -16,8 +16,23 @@ const protectedPaths = [
   "/onboarding",
 ];
 
+const appPathsNeedingOnboarding = [
+  "/dashboard",
+  "/library",
+  "/programs",
+  "/progress",
+  "/nutrition",
+  "/settings",
+  "/workout",
+];
+
 export async function middleware(request: NextRequest) {
-  const { supabaseResponse, user } = await updateSession(request);
+  const { supabaseResponse, user, supabase } = await updateSession(request);
+  const intlResponse = intlMiddleware(request);
+
+  supabaseResponse.cookies.getAll().forEach((cookie) => {
+    intlResponse.cookies.set(cookie.name, cookie.value);
+  });
 
   const pathname = request.nextUrl.pathname;
   const locale = routing.locales.find(
@@ -35,18 +50,48 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale ?? routing.defaultLocale}/login`;
     const redirectResponse = NextResponse.redirect(url);
-    // Preserve any refreshed auth cookies (with options)
     supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
+      redirectResponse.cookies.set(cookie.name, cookie.value);
     });
     return redirectResponse;
   }
 
-  const intlResponse = intlMiddleware(request);
-  // Copy refreshed auth cookies onto the intl response (keep path/sameSite/etc.)
-  supabaseResponse.cookies.getAll().forEach((cookie) => {
-    intlResponse.cookies.set(cookie);
-  });
+  if (user && isProtected) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_done")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const done = profile?.onboarding_done === true;
+    const onOnboarding =
+      pathWithoutLocale === "/onboarding" ||
+      pathWithoutLocale.startsWith("/onboarding/");
+    const needsOnboarding = appPathsNeedingOnboarding.some(
+      (p) =>
+        pathWithoutLocale === p || pathWithoutLocale.startsWith(`${p}/`),
+    );
+
+    if (!done && needsOnboarding) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${locale ?? routing.defaultLocale}/onboarding`;
+      const redirectResponse = NextResponse.redirect(url);
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie.name, cookie.value);
+      });
+      return redirectResponse;
+    }
+
+    if (done && onOnboarding) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${locale ?? routing.defaultLocale}/dashboard`;
+      const redirectResponse = NextResponse.redirect(url);
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie.name, cookie.value);
+      });
+      return redirectResponse;
+    }
+  }
 
   return intlResponse;
 }

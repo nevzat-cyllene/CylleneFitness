@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
+import type { ActivityLevel, Goal, NutritionSource, Sex } from "@/lib/types";
 
 type Targets = {
   calories: number;
@@ -15,6 +17,9 @@ type Targets = {
   carbs: number;
   fat: number;
   water_ml: number;
+  source?: NutritionSource;
+  bmr?: number | null;
+  tdee?: number | null;
 };
 
 type Log = {
@@ -84,6 +89,7 @@ export function NutritionClient() {
         carbs: 220,
         fat: 70,
         water_ml: 3000,
+        source: "calculated",
       });
     } else setTargets(tg as Targets);
 
@@ -145,11 +151,77 @@ export function NutritionClient() {
       carbs: Number(form.get("carbs")) || 220,
       fat: Number(form.get("fat")) || 70,
       water_ml: Number(form.get("water_ml")) || 3000,
+      source: "manual" as const,
+      updated_at: new Date().toISOString(),
     };
     const { error } = await supabase.from("nutrition_targets").upsert(payload);
     if (error) toast.error(error.message);
     else {
       toast.success("OK");
+      void load();
+    }
+  }
+
+  async function resetRecommended() {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const [{ data: profile }, { data: metric }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("body_metrics")
+        .select("weight_kg")
+        .eq("user_id", user.id)
+        .not("weight_kg", "is", null)
+        .order("recorded_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const weightKg = metric?.weight_kg;
+    if (!weightKg || !profile) {
+      toast.error(locale === "tr" ? "Profil veya kilo eksik" : "Missing profile or weight");
+      return;
+    }
+
+    const plan = targetsFromProfile(
+      {
+        sex: profile.sex as Sex | null,
+        birth_year: profile.birth_year,
+        height_cm: profile.height_cm,
+        goal: profile.goal as Goal | null,
+        activity_level: profile.activity_level as ActivityLevel | null,
+        days_per_week: profile.days_per_week,
+        weekly_rate_pct: profile.weekly_rate_pct,
+        target_weight_kg: profile.target_weight_kg,
+      },
+      weightKg,
+    );
+
+    if (!plan) {
+      toast.error(locale === "tr" ? "Eksik profil alanları" : "Incomplete profile");
+      return;
+    }
+
+    const { error } = await supabase.from("nutrition_targets").upsert({
+      user_id: user.id,
+      calories: plan.calories,
+      protein: plan.protein,
+      carbs: plan.carbs,
+      fat: plan.fat,
+      water_ml: plan.waterMl,
+      source: "calculated",
+      bmr: plan.bmr,
+      tdee: plan.tdee,
+      updated_at: new Date().toISOString(),
+    });
+
+    if (error) toast.error(error.message);
+    else {
+      toast.success(t("resetOk"));
       void load();
     }
   }
@@ -251,7 +323,15 @@ export function NutritionClient() {
       </section>
 
       <section className="glass rounded-2xl p-4">
-        <h2 className="font-display text-xl">{t("targets")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl">{t("targets")}</h2>
+          <p className="text-xs text-muted">
+            {targets?.source === "manual"
+              ? t("sourceManual")
+              : t("sourceCalculated")}
+            {targets?.tdee ? ` · TDEE ${targets.tdee}` : ""}
+          </p>
+        </div>
         <form
           className="mt-3 grid gap-2 sm:grid-cols-5"
           onSubmit={(e) => {
@@ -259,13 +339,51 @@ export function NutritionClient() {
             void saveTargets(new FormData(e.currentTarget));
           }}
         >
-          <Input name="calories" type="number" defaultValue={targets?.calories} placeholder={t("calories")} />
-          <Input name="protein" type="number" defaultValue={targets?.protein} placeholder={t("protein")} />
-          <Input name="carbs" type="number" defaultValue={targets?.carbs} placeholder={t("carbs")} />
-          <Input name="fat" type="number" defaultValue={targets?.fat} placeholder={t("fat")} />
-          <Input name="water_ml" type="number" defaultValue={targets?.water_ml} placeholder={t("water")} />
-          <Button type="submit" className="sm:col-span-5">
-            Save targets
+          <Input
+            name="calories"
+            type="number"
+            defaultValue={targets?.calories}
+            placeholder={t("calories")}
+            key={`c-${targets?.calories}`}
+          />
+          <Input
+            name="protein"
+            type="number"
+            defaultValue={targets?.protein}
+            placeholder={t("protein")}
+            key={`p-${targets?.protein}`}
+          />
+          <Input
+            name="carbs"
+            type="number"
+            defaultValue={targets?.carbs}
+            placeholder={t("carbs")}
+            key={`cb-${targets?.carbs}`}
+          />
+          <Input
+            name="fat"
+            type="number"
+            defaultValue={targets?.fat}
+            placeholder={t("fat")}
+            key={`f-${targets?.fat}`}
+          />
+          <Input
+            name="water_ml"
+            type="number"
+            defaultValue={targets?.water_ml}
+            placeholder={t("water")}
+            key={`w-${targets?.water_ml}`}
+          />
+          <Button type="submit" className="sm:col-span-3">
+            {t("saveTargets")}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="sm:col-span-2"
+            onClick={() => void resetRecommended()}
+          >
+            {t("resetRecommended")}
           </Button>
         </form>
       </section>

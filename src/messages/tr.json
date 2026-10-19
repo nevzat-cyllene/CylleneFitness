@@ -36,9 +36,64 @@
   },
   "onboarding": {
     "title": "Hedefini seç",
+    "subtitle": "Birkaç soruyla günlük kalori ve makro planını oluşturuyoruz.",
+    "step": "Adım {current} / {total}",
     "goal": "Ana hedef",
     "experience": "Seviye",
-    "days": "Haftada kaç gün?",
+    "days": "Haftada kaç gün antrenman?",
+    "aboutYou": "Seni tanıyalım",
+    "aboutYouSub": "Kalori hesabı için cinsiyet ve yaş gerekli.",
+    "sex": "Cinsiyet",
+    "sexOptions": {
+      "male": "Erkek",
+      "female": "Kadın"
+    },
+    "birthYear": "Doğum yılı",
+    "bodyTitle": "Boy ve kilo",
+    "bodySub": "İstediğin birimi seç — istediğin zaman değiştirebilirsin.",
+    "metric": "Metrik",
+    "imperial": "Imperial",
+    "height": "Boy",
+    "weight": "Kilo",
+    "targetTitle": "Hedef kilo",
+    "targetSub": "Güvenli bir haftalık hız seç; plan buna göre ayarlanır.",
+    "targetWeight": "Hedef kilo",
+    "weeklyRate": "Haftalık değişim",
+    "week": "hafta",
+    "rateHint": "Yağ kaybı için ~%0.5–1 vücut ağırlığı / hafta önerilir.",
+    "lifestyleTitle": "Yaşam ve antrenman",
+    "lifestyleSub": "Masabaşı mı, aktif bir iş mi? Antrenman günlerinle birleştiriyoruz.",
+    "activity": "Günlük aktivite",
+    "activityOptions": {
+      "sedentary": "Hareketsiz",
+      "light": "Hafif aktif",
+      "moderate": "Orta",
+      "active": "Aktif"
+    },
+    "activityHints": {
+      "sedentary": "Masa başı, az yürüyüş",
+      "light": "Hafif yürüyüş veya ayakta iş",
+      "moderate": "Gün içinde epey hareket",
+      "active": "Fiziksel iş veya çok yürüyüş"
+    },
+    "planTitle": "Senin planın",
+    "planSub": "Mifflin–St Jeor ile hesaplandı. İstediğin zaman ayarlardan düzenle.",
+    "dailyCalories": "Günlük kalori",
+    "macros": {
+      "protein": "Protein",
+      "carbs": "Karb",
+      "fat": "Yağ"
+    },
+    "water": "Su hedefi",
+    "timeline": "Tahmini süre",
+    "weeksApprox": "~{n} hafta",
+    "floorWarning": "Güvenlik için kalori alt sınırına çekildi. Daha agresif hedefler için bir uzmana danış.",
+    "howCalculated": "Nasıl hesaplıyoruz?",
+    "howCalculatedBody": "BMR Mifflin–St Jeor formülüyle, TDEE aktivite çarpanıyla hesaplanır. Hedef kalori haftalık kilo değişim hızına göre ayarlanır; protein vücut ağırlığına göre önceliklendirilir, yağ ve karbonhidrat kalan kaloriden gelir.",
+    "disclaimer": "Bu öneriler genel bilgilendirme amaçlıdır; tıbbi tavsiye değildir. Sağlık durumun varsa bir uzmana danış.",
+    "startPlan": "Planı başlat",
+    "saved": "Plan kaydedildi",
+    "validation": "Lütfen geçerli değerler gir",
     "goals": {
       "muscle": "Kas kazan",
       "fat_loss": "Yağ yak",
@@ -60,7 +115,12 @@
     "quickStart": "Hızlı başlat",
     "noProgram": "Bir program seçerek başla",
     "recent": "Son seanslar",
-    "emptySessions": "Henüz antrenman yok — hadi kıralım."
+    "emptySessions": "Henüz antrenman yok — hadi kıralım.",
+    "nutritionToday": "Bugünkü beslenme",
+    "caloriesLeft": "kalori kaldı",
+    "proteinHit": "Protein",
+    "logFood": "Öğün ekle",
+    "weighIn": "Tartıl"
   },
   "library": {
     "title": "Hareket Kütüphanesi",
@@ -109,7 +169,12 @@
     "addMetric": "Ölçüm ekle",
     "volume": "Hacim (kg×rep)",
     "prs": "Kişisel rekorlar",
-    "notes": "Not"
+    "notes": "Not",
+    "trend": "7 gün ortalama",
+    "adherence": "Beslenme uyumu",
+    "adherenceHint": "Son 7 günde hedef kalorinin ±%10 içinde olan günler",
+    "adherenceDays": "{hit} / {total} gün",
+    "waistHint": "Bel ölçüsünü 2–4 haftada bir ekle — yağ kaybı tartıdan önce burada görünür."
   },
   "nutrition": {
     "title": "Beslenme",
@@ -121,7 +186,12 @@
     "templates": "Hazır öğünler",
     "today": "Bugün",
     "targets": "Hedefler",
-    "manual": "Manuel ekle"
+    "manual": "Manuel ekle",
+    "resetRecommended": "Önerilene sıfırla",
+    "saveTargets": "Hedefleri kaydet",
+    "sourceManual": "Manuel düzenlendi",
+    "sourceCalculated": "Otomatik hesaplandı",
+    "resetOk": "Hedefler yeniden hesaplandı"
   },
   "settings": {
     "title": "Ayarlar",
@@ -130,7 +200,16 @@
     "metric": "Metrik",
     "imperial": "Imperial",
     "logout": "Çıkış yap",
-    "profile": "Profil"
+    "profile": "Profil",
+    "goalsSection": "Hedef ve aktivite",
+    "goal": "Hedef",
+    "activity": "Aktivite",
+    "weeklyRate": "Haftalık hız (%)",
+    "targetWeight": "Hedef kilo (kg)",
+    "days": "Antrenman günü",
+    "experience": "Seviye",
+    "recalcNote": "Kaydettiğinde kalori ve makro hedefleri yeniden hesaplanır.",
+    "saved": "Kaydedildi"
   },
   "common": {
     "loading": "Yükleniyor…",

@@ -18,11 +18,11 @@ export async function GET(request: Request) {
     const cookieStore = await cookies();
     const forwardedHost = request.headers.get("x-forwarded-host");
     const isLocal = process.env.NODE_ENV === "development";
-    const redirectUrl = isLocal
-      ? `${origin}${next}`
+    const base = isLocal
+      ? origin
       : forwardedHost
-        ? `https://${forwardedHost}${next}`
-        : `${origin}${next}`;
+        ? `https://${forwardedHost}`
+        : origin;
 
     const pendingCookies: CookieToSet[] = [];
 
@@ -46,7 +46,31 @@ export async function GET(request: Request) {
 
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const response = NextResponse.redirect(redirectUrl);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      let redirectPath = next;
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("onboarding_done, locale")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const locale =
+          profile?.locale === "en" || profile?.locale === "tr"
+            ? profile.locale
+            : next.startsWith("/en")
+              ? "en"
+              : "tr";
+
+        redirectPath = profile?.onboarding_done
+          ? `/${locale}/dashboard`
+          : `/${locale}/onboarding`;
+      }
+
+      const response = NextResponse.redirect(`${base}${redirectPath}`);
       pendingCookies.forEach(({ name, value, options }) => {
         response.cookies.set(name, value, options);
       });

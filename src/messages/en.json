@@ -36,9 +36,64 @@
   },
   "onboarding": {
     "title": "Pick your focus",
+    "subtitle": "A few questions build your daily calorie and macro plan.",
+    "step": "Step {current} / {total}",
     "goal": "Primary goal",
     "experience": "Level",
-    "days": "Days per week?",
+    "days": "Training days per week?",
+    "aboutYou": "About you",
+    "aboutYouSub": "Sex and age are required for calorie estimates.",
+    "sex": "Sex",
+    "sexOptions": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "birthYear": "Birth year",
+    "bodyTitle": "Height & weight",
+    "bodySub": "Pick your units — you can change them later.",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "height": "Height",
+    "weight": "Weight",
+    "targetTitle": "Target weight",
+    "targetSub": "Choose a safe weekly rate; your plan follows it.",
+    "targetWeight": "Target weight",
+    "weeklyRate": "Weekly change",
+    "week": "week",
+    "rateHint": "For fat loss, ~0.5–1% of body weight per week is typical.",
+    "lifestyleTitle": "Lifestyle & training",
+    "lifestyleSub": "Desk job or on your feet? We combine this with training days.",
+    "activity": "Daily activity",
+    "activityOptions": {
+      "sedentary": "Sedentary",
+      "light": "Lightly active",
+      "moderate": "Moderate",
+      "active": "Active"
+    },
+    "activityHints": {
+      "sedentary": "Desk work, little walking",
+      "light": "Some walking or standing work",
+      "moderate": "On your feet most of the day",
+      "active": "Physical job or lots of walking"
+    },
+    "planTitle": "Your plan",
+    "planSub": "Calculated with Mifflin–St Jeor. Edit anytime in settings.",
+    "dailyCalories": "Daily calories",
+    "macros": {
+      "protein": "Protein",
+      "carbs": "Carbs",
+      "fat": "Fat"
+    },
+    "water": "Water target",
+    "timeline": "Estimated timeline",
+    "weeksApprox": "~{n} weeks",
+    "floorWarning": "Calories were raised to a safety floor. Talk to a professional for more aggressive targets.",
+    "howCalculated": "How we calculate",
+    "howCalculatedBody": "BMR uses Mifflin–St Jeor; TDEE applies an activity multiplier. Goal calories follow your weekly rate; protein is set per kg body weight, then fat and carbs fill the rest.",
+    "disclaimer": "These are general estimates, not medical advice. Consult a professional if you have health conditions.",
+    "startPlan": "Start my plan",
+    "saved": "Plan saved",
+    "validation": "Please enter valid values",
     "goals": {
       "muscle": "Build muscle",
       "fat_loss": "Lose fat",
@@ -60,7 +115,12 @@
     "quickStart": "Quick start",
     "noProgram": "Pick a program to begin",
     "recent": "Recent sessions",
-    "emptySessions": "No workouts yet — let's go."
+    "emptySessions": "No workouts yet — let's go.",
+    "nutritionToday": "Today's nutrition",
+    "caloriesLeft": "cal left",
+    "proteinHit": "Protein",
+    "logFood": "Log food",
+    "weighIn": "Weigh in"
   },
   "library": {
     "title": "Exercise Library",
@@ -109,7 +169,12 @@
     "addMetric": "Add measurement",
     "volume": "Volume (kg×reps)",
     "prs": "Personal records",
-    "notes": "Notes"
+    "notes": "Notes",
+    "trend": "7-day average",
+    "adherence": "Nutrition adherence",
+    "adherenceHint": "Days in the last 7 within ±10% of calorie target",
+    "adherenceDays": "{hit} / {total} days",
+    "waistHint": "Log waist every 2–4 weeks — fat loss often shows here before the scale."
   },
   "nutrition": {
     "title": "Nutrition",
@@ -121,7 +186,12 @@
     "templates": "Meal templates",
     "today": "Today",
     "targets": "Targets",
-    "manual": "Add manually"
+    "manual": "Add manually",
+    "resetRecommended": "Reset to recommended",
+    "saveTargets": "Save targets",
+    "sourceManual": "Manually edited",
+    "sourceCalculated": "Auto-calculated",
+    "resetOk": "Targets recalculated"
   },
   "settings": {
     "title": "Settings",
@@ -130,7 +200,16 @@
     "metric": "Metric",
     "imperial": "Imperial",
     "logout": "Log out",
-    "profile": "Profile"
+    "profile": "Profile",
+    "goalsSection": "Goals & activity",
+    "goal": "Goal",
+    "activity": "Activity",
+    "weeklyRate": "Weekly rate (%)",
+    "targetWeight": "Target weight (kg)",
+    "days": "Training days",
+    "experience": "Level",
+    "recalcNote": "Saving recalculates your calorie and macro targets.",
+    "saved": "Saved"
   },
   "common": {
     "loading": "Loading…",
