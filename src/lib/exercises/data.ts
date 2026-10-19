@@ -1,4 +1,5 @@
 import type { Exercise, MuscleGroup, MovementPattern, Equipment, Difficulty } from "@/lib/types";
+import { gifForSlug } from "@/lib/exercises/gif-map";
 
 type Seed = {
   slug: string;
@@ -33,6 +34,7 @@ function ex(s: Seed): Exercise {
     cues_tr: s.cues_tr ?? ["Kontrollü tempo", "Nefes ritmini koru"],
     cues_en: s.cues_en ?? ["Controlled tempo", "Keep breathing steady"],
     demo_mp4_url: s.demo,
+    gif_url: gifForSlug(s.slug),
     poster_hue: s.hue,
   };
 }

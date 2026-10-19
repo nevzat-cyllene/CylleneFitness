@@ -76,7 +76,7 @@ export function LibraryClient() {
                   onClick={() => setActiveId(ex.id)}
                   className="glass rounded-2xl p-3 text-left transition hover:-translate-y-0.5"
                 >
-                  <ExerciseDemo exercise={ex} active={active} />
+                  <ExerciseDemo exercise={ex} active={active} showMuscles={false} />
                   <div className="mt-3 flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{name}</p>
@@ -96,6 +96,9 @@ export function LibraryClient() {
               );
             })}
           </div>
+          <p className="pt-2 text-[11px] text-muted">
+            Exercise media: AscendAPI / ExerciseDB (non-commercial)
+          </p>
         </div>
       </div>
     </div>

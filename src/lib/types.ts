@@ -47,6 +47,7 @@ export interface Exercise {
   cues_tr: string[];
   cues_en: string[];
   demo_mp4_url?: string;
+  gif_url?: string;
   poster_hue: number;
 }
 

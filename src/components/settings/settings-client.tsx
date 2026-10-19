@@ -110,6 +110,18 @@ export function SettingsClient() {
       <Button variant="danger" className="w-full" onClick={() => void logout()}>
         {t("logout")}
       </Button>
+
+      <p className="text-center text-[11px] leading-relaxed text-muted">
+        Exercise media: AscendAPI / ExerciseDB (non-commercial).{" "}
+        <a
+          href="https://ascendapi.com"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+        >
+          ascendapi.com
+        </a>
+      </p>
     </div>
   );
 }
