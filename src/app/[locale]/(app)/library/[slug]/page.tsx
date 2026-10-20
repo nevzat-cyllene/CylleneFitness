@@ -25,9 +25,6 @@ export default async function ExercisePage({
         muscle: t(`muscles.${exercise.muscle_group}`),
         activationTitle: t("activationTitle"),
         scoreOf: t("scoreOf"),
-        noActivationData: t("noActivationData"),
-        activationDisclaimer: t("activationDisclaimer"),
-        mvicHint: t("mvicHint"),
         sources: t("sources"),
       }}
     />

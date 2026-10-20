@@ -10,22 +10,7 @@ export type EmgEvidence = {
   id: string;
   citation: string;
   url: string;
-  note_en: string;
-  note_tr: string;
 };
-
-/** General (non–exercise-score) science context shown in footers. */
-export const SCIENCE_CONTEXT = {
-  who: {
-    citation:
-      "World Health Organization. Guidelines on physical activity and sedentary behaviour. Geneva: WHO; 2020.",
-    url: "https://www.who.int/publications/i/item/9789240015128",
-    note_en:
-      "WHO guidelines address weekly activity amounts for health — not per-exercise muscle activation scores.",
-    note_tr:
-      "WHO rehberi sağlıklı aktivite sürelerini kapsar; hareket başına kas puanı yayınlamaz.",
-  },
-} as const;
 
 export const EMG_EVIDENCE: Record<string, EmgEvidence> = {
   "snarr-2014-pushup": {
@@ -33,30 +18,18 @@ export const EMG_EVIDENCE: Record<string, EmgEvidence> = {
     citation:
       "Snarr RL, Esco MR. Electromyographic comparison of traditional and suspension push-ups. J Strength Cond Res. 2013;27(12):3324–3328.",
     url: "https://pubmed.ncbi.nlm.nih.gov/24511343/",
-    note_en:
-      "Surface EMG %MVIC during traditional push-ups (pectoralis major, anterior deltoid, triceps brachii).",
-    note_tr:
-      "Geleneksel şınavda yüzey EMG %MVIC (pektoralis majör, anterior deltoid, triceps).",
   },
   "khaiyat-2018-acl": {
     id: "khaiyat-2018-acl",
     citation:
       "Khaiyat OA, Norris J. Electromyographic activity of selected trunk, core, and thigh muscles in commonly used exercises for ACL rehabilitation. J Phys Ther Sci. 2018;30(4):543–548.",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5909019/",
-    note_en:
-      "%MVIC for squat, forward lunge, glute bridge, and double-leg raise (mean activation).",
-    note_tr:
-      "Squat, öne lunge, glute bridge ve çift bacak kaldırma için ortalama %MVIC.",
   },
   "ace-2012-chest": {
     id: "ace-2012-chest",
     citation:
       "Schanke W, Porcari JP, et al. ACE-sponsored research: Best chest exercises. American Council on Exercise; 2012 (UW–La Crosse).",
     url: "https://acewebcontent.azureedge.net/certifiednews/images/article/pdfs/ACE_BestChestExercises.pdf",
-    note_en:
-      "Pectoralis major EMG normalized to barbell bench press (=100%) in the same protocol.",
-    note_tr:
-      "Pektoralis majör EMG, aynı protokolde barbell bench press (=100%) ile normalize.",
   },
 };
 
@@ -159,9 +132,4 @@ export function evidenceForIds(ids: string[]): EmgEvidence[] {
     if (e) out.push(e);
   }
   return out;
-}
-
-/** All EMG citations used in the app (for site-wide science footer). */
-export function allEmgEvidence(): EmgEvidence[] {
-  return Object.values(EMG_EVIDENCE);
 }

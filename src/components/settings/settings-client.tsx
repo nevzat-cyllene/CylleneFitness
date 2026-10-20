@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 import type { ActivityLevel, Experience, Goal } from "@/lib/types";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
 import type { Sex } from "@/lib/types";
-import { ScienceSourcesFooter } from "@/components/science-sources";
 
 export function SettingsClient() {
   const t = useTranslations("settings");
@@ -336,10 +335,6 @@ export function SettingsClient() {
         {t("logout")}
       </Button>
 
-      <ScienceSourcesFooter
-        locale={locale === "tr" ? "tr" : "en"}
-        className="text-center text-[11px] leading-relaxed text-muted"
-      />
     </div>
   );
 }

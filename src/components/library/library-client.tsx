@@ -6,7 +6,6 @@ import { EXERCISES, MUSCLE_GROUPS } from "@/lib/exercises/data";
 import type { MuscleGroup } from "@/lib/types";
 import { BodyMap } from "@/components/exercise/body-map";
 import { ExerciseDemo } from "@/components/exercise/exercise-demo";
-import { ScienceSourcesFooter } from "@/components/science-sources";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -91,7 +90,6 @@ export function LibraryClient() {
               );
             })}
           </div>
-          <ScienceSourcesFooter locale={locale} className="pt-2 text-[11px] leading-relaxed text-muted" />
         </div>
       </div>
     </div>

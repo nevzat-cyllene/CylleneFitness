@@ -3,7 +3,6 @@
 import type { Exercise } from "@/lib/types";
 import { ExerciseDemo } from "@/components/exercise/exercise-demo";
 import { MuscleActivationPanel } from "@/components/library/muscle-activation";
-import { ScienceSourcesFooter } from "@/components/science-sources";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -22,9 +21,6 @@ export function ExerciseDetail({
     muscle: string;
     activationTitle: string;
     scoreOf: string;
-    noActivationData: string;
-    activationDisclaimer: string;
-    mvicHint: string;
     sources: string;
   };
 }) {
@@ -80,20 +76,14 @@ export function ExerciseDetail({
           </div>
           <MuscleActivationPanel
             exercise={exercise}
-            locale={locale}
             labels={{
               title: labels.activationTitle,
               scoreOf: labels.scoreOf,
-              noData: labels.noActivationData,
-              disclaimer: labels.activationDisclaimer,
-              mvicHint: labels.mvicHint,
               sources: labels.sources,
             }}
           />
         </div>
       </div>
-
-      <ScienceSourcesFooter locale={locale} />
     </motion.div>
   );
 }
