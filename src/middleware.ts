@@ -1,7 +1,10 @@
 import createMiddleware from "next-intl/middleware";
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
-import { updateSession } from "./lib/supabase/middleware";
+import {
+  redirectWithCookies,
+  updateSession,
+} from "./lib/supabase/middleware";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -27,12 +30,12 @@ const appPathsNeedingOnboarding = [
 ];
 
 export async function middleware(request: NextRequest) {
-  const { supabaseResponse, user, supabase } = await updateSession(request);
+  // next-intl first — keep its rewrite/locale response; write auth cookies onto it.
   const intlResponse = intlMiddleware(request);
-
-  supabaseResponse.cookies.getAll().forEach((cookie) => {
-    intlResponse.cookies.set(cookie.name, cookie.value);
-  });
+  const { response, user, supabase, pendingCookies } = await updateSession(
+    request,
+    intlResponse,
+  );
 
   const pathname = request.nextUrl.pathname;
   const locale = routing.locales.find(
@@ -41,19 +44,38 @@ export async function middleware(request: NextRequest) {
   const pathWithoutLocale = locale
     ? pathname.replace(new RegExp(`^/${locale}`), "") || "/"
     : pathname;
+  const loc = locale ?? routing.defaultLocale;
 
   const isProtected = protectedPaths.some(
     (p) => pathWithoutLocale === p || pathWithoutLocale.startsWith(`${p}/`),
   );
 
+  const isAuthPage =
+    pathWithoutLocale === "/login" ||
+    pathWithoutLocale === "/signup" ||
+    pathWithoutLocale.startsWith("/login/") ||
+    pathWithoutLocale.startsWith("/signup/");
+
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale ?? routing.defaultLocale}/login`;
-    const redirectResponse = NextResponse.redirect(url);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie.name, cookie.value);
-    });
-    return redirectResponse;
+    url.pathname = `/${loc}/login`;
+    return redirectWithCookies(url, pendingCookies);
+  }
+
+  // Already signed in — don't leave the user stuck on login/signup.
+  if (user && isAuthPage) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_done")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const url = request.nextUrl.clone();
+    url.pathname =
+      profile?.onboarding_done === true
+        ? `/${loc}/dashboard`
+        : `/${loc}/onboarding`;
+    return redirectWithCookies(url, pendingCookies);
   }
 
   if (user && isProtected) {
@@ -74,26 +96,18 @@ export async function middleware(request: NextRequest) {
 
     if (!done && needsOnboarding) {
       const url = request.nextUrl.clone();
-      url.pathname = `/${locale ?? routing.defaultLocale}/onboarding`;
-      const redirectResponse = NextResponse.redirect(url);
-      supabaseResponse.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie.name, cookie.value);
-      });
-      return redirectResponse;
+      url.pathname = `/${loc}/onboarding`;
+      return redirectWithCookies(url, pendingCookies);
     }
 
     if (done && onOnboarding) {
       const url = request.nextUrl.clone();
-      url.pathname = `/${locale ?? routing.defaultLocale}/dashboard`;
-      const redirectResponse = NextResponse.redirect(url);
-      supabaseResponse.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie.name, cookie.value);
-      });
-      return redirectResponse;
+      url.pathname = `/${loc}/dashboard`;
+      return redirectWithCookies(url, pendingCookies);
     }
   }
 
-  return intlResponse;
+  return response;
 }
 
 export const config = {
