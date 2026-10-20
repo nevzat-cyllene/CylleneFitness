@@ -51,6 +51,13 @@ function movingAverage(
   });
 }
 
+function weekKey(date: string) {
+  const d = new Date(`${date}T12:00:00`);
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export function ProgressClient() {
   const t = useTranslations("progress");
   const locale = useLocale() as "tr" | "en";
@@ -131,6 +138,29 @@ export function ProgressClient() {
     }));
   }, [metrics]);
 
+  const weeklyData = useMemo(() => {
+    const groups = new Map<string, Metric[]>();
+    for (const metric of metrics) {
+      const key = weekKey(metric.recorded_at);
+      groups.set(key, [...(groups.get(key) ?? []), metric]);
+    }
+    return [...groups.entries()].map(([week, rows]) => {
+      const values = (key: "weight_kg" | "waist_cm") =>
+        rows.map((row) => row[key]).filter((v): v is number => v != null);
+      const avg = (values: number[]) =>
+        values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
+      const end = new Date(`${week}T12:00:00`);
+      end.setDate(end.getDate() + 6);
+      return {
+        week,
+        label: `${new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(new Date(`${week}T12:00:00`))} – ${new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(end)}`,
+        weight: avg(values("weight_kg")),
+        waist: avg(values("waist_cm")),
+        count: rows.length,
+      };
+    }).sort((a, b) => a.week.localeCompare(b.week));
+  }, [metrics, locale]);
+
   async function maybeRecalcTargets(newWeightKg: number) {
     const supabase = createClient();
     const {
@@ -196,6 +226,8 @@ export function ProgressClient() {
       user_id: user.id,
       calories: plan.calories,
       protein: plan.protein,
+      protein_min: plan.proteinMin,
+      protein_max: plan.proteinMax,
       carbs: plan.carbs,
       fat: plan.fat,
       water_ml: plan.waterMl,
@@ -326,6 +358,38 @@ export function ProgressClient() {
           </LineChart>
         </ResponsiveContainer>
       </div>
+
+      <section className="glass rounded-2xl p-4">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl">{locale === "tr" ? "Haftalık özet" : "Weekly summary"}</h2>
+            <p className="text-xs text-muted">{locale === "tr" ? "Trendler haftalık ortalamalarla yumuşatılır." : "Trends are smoothed using weekly averages."}</p>
+          </div>
+          <span className="text-xs text-muted">{weeklyData.length} {locale === "tr" ? "hafta" : "weeks"}</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase text-muted">
+              <tr>
+                <th className="px-2 py-2">{locale === "tr" ? "Hafta" : "Week"}</th>
+                <th className="px-2 py-2">{t("weight")} (kg)</th>
+                <th className="px-2 py-2">{t("waist")} (cm)</th>
+                <th className="px-2 py-2">{locale === "tr" ? "Kayıt" : "Entries"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weeklyData.slice(-12).reverse().map((row) => (
+                <tr key={row.week} className="border-b border-border/60 last:border-0">
+                  <td className="px-2 py-3 font-medium">{row.label}</td>
+                  <td className="px-2 py-3">{row.weight ?? "—"}</td>
+                  <td className="px-2 py-3">{row.waist ?? "—"}</td>
+                  <td className="px-2 py-3 text-muted">{row.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section>
         <h2 className="font-display text-2xl">{t("prs")}</h2>

@@ -172,6 +172,8 @@ export function OnboardingForm() {
         user_id: user.id,
         calories: plan.calories,
         protein: plan.protein,
+        protein_min: plan.proteinMin,
+        protein_max: plan.proteinMax,
         carbs: plan.carbs,
         fat: plan.fat,
         water_ml: plan.waterMl,
@@ -538,7 +540,7 @@ export function OnboardingForm() {
                     <p className="text-[10px] uppercase tracking-wide text-white/50">
                       {t("macros.protein")}
                     </p>
-                    <p className="font-display text-2xl">{plan.protein}g</p>
+                    <p className="font-display text-2xl">{plan.proteinMin}–{plan.proteinMax}g</p>
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-wide text-white/50">

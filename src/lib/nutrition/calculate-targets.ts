@@ -17,6 +17,8 @@ export type CalculatedTargets = {
   tdee: number;
   calories: number;
   protein: number;
+  proteinMin: number;
+  proteinMax: number;
   carbs: number;
   fat: number;
   waterMl: number;
@@ -71,17 +73,13 @@ export function resolveActivityMultiplier(
   return ACTIVITY_MULTIPLIERS[level];
 }
 
-function proteinPerKg(goal: Goal): number {
-  switch (goal) {
-    case "fat_loss":
-      return 2.0;
-    case "muscle":
-    case "strength":
-      return 1.8;
-    default:
-      return 1.6;
-  }
-}
+/**
+ * Evidence-informed range for active adults. This is deliberately a range:
+ * body weight, goal, training load and lean mass do not justify pretending
+ * that one exact gram value is measured fact.
+ */
+const PROTEIN_MIN_PER_KG = 1.4;
+const PROTEIN_MAX_PER_KG = 2.0;
 
 function fatPercent(goal: Goal): number {
   switch (goal) {
@@ -161,7 +159,9 @@ export function calculateTargets(
     floored = true;
   }
 
-  const protein = Math.round(proteinPerKg(goal) * weightKg);
+  const proteinMin = Math.round(PROTEIN_MIN_PER_KG * weightKg);
+  const proteinMax = Math.round(PROTEIN_MAX_PER_KG * weightKg);
+  const protein = Math.round(((proteinMin + proteinMax) / 2) / 5) * 5;
   const fatCals = calories * fatPercent(goal);
   let fat = Math.round(fatCals / 9);
   const fatFloor = Math.round(0.6 * weightKg);
@@ -177,6 +177,8 @@ export function calculateTargets(
     tdee,
     calories,
     protein,
+    proteinMin,
+    proteinMax,
     carbs,
     fat,
     waterMl,

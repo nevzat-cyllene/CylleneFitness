@@ -128,6 +128,8 @@ export function SettingsClient() {
           user_id: user.id,
           calories: plan.calories,
           protein: plan.protein,
+          protein_min: plan.proteinMin,
+          protein_max: plan.proteinMax,
           carbs: plan.carbs,
           fat: plan.fat,
           water_ml: plan.waterMl,

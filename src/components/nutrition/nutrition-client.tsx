@@ -14,6 +14,8 @@ import type { ActivityLevel, Goal, NutritionSource, Sex } from "@/lib/types";
 type Targets = {
   calories: number;
   protein: number;
+  protein_min?: number;
+  protein_max?: number;
   carbs: number;
   fat: number;
   water_ml: number;
@@ -86,6 +88,8 @@ export function NutritionClient() {
       setTargets({
         calories: 2200,
         protein: 160,
+        protein_min: 140,
+        protein_max: 200,
         carbs: 220,
         fat: 70,
         water_ml: 3000,
@@ -210,6 +214,8 @@ export function NutritionClient() {
       user_id: user.id,
       calories: plan.calories,
       protein: plan.protein,
+      protein_min: plan.proteinMin,
+      protein_max: plan.proteinMax,
       carbs: plan.carbs,
       fat: plan.fat,
       water_ml: plan.waterMl,
@@ -260,7 +266,9 @@ export function NutritionClient() {
               <div className="mb-2 flex justify-between text-sm font-semibold">
                 <span>{t(key)}</span>
                 <span>
-                  {val}/{max}
+                  {key === "protein" && targets.protein_min && targets.protein_max
+                    ? `${targets.protein_min}–${targets.protein_max} g`
+                    : `${val}/${max}`}
                 </span>
               </div>
               {bar(val, max)}
@@ -386,6 +394,16 @@ export function NutritionClient() {
             {t("resetRecommended")}
           </Button>
         </form>
+        <p className="mt-3 text-xs leading-5 text-muted">
+          {locale === "tr"
+            ? "Kalori ve makrolar kişisel ölçüm değil, BMR × aktivite üzerinden tahmindir. Protein tek bir zorunlu sayı değildir: aktif yetişkinler için yaklaşık 1,4–2,0 g/kg/gün aralığı gösterilir. Böbrek hastalığı, gebelik veya özel tıbbi durumlarda diyetisyen/hekime danışın."
+            : "Calories and macros are estimates based on BMR × activity, not direct measurements. Protein is not one mandatory number: an approximate 1.4–2.0 g/kg/day range is shown for active adults. Consult a clinician or dietitian for kidney disease, pregnancy, or other medical conditions."}
+        </p>
+        <p className="mt-2 text-[11px] text-muted">
+          {locale === "tr"
+            ? "Dayanak: WHO/FAO/UNU; ISSN Position Stand; ACSM nutrition guidance."
+            : "Basis: WHO/FAO/UNU; ISSN Position Stand; ACSM nutrition guidance."}
+        </p>
       </section>
     </motion.div>
   );
