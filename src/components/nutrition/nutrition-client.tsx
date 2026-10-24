@@ -1184,7 +1184,7 @@ function FoodSearchDialog({
             <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/75 transition hover:bg-white hover:text-black" aria-label={t("cancel")}><X className="h-4 w-4" /></button>
           </div>
           <div className="relative mt-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               value={query}
               onChange={(e) => {
@@ -1193,7 +1193,7 @@ function FoodSearchDialog({
               }}
               placeholder={t("searchFoodPlaceholder")}
               autoFocus
-              className="border-white/15 bg-white/10 pl-10 text-white placeholder:text-white/40"
+              className="border-black/10 bg-white pl-10 text-foreground placeholder:text-muted focus:bg-white focus:text-foreground"
             />
           </div>
         </div>
@@ -1222,6 +1222,18 @@ function FoodSearchDialog({
         {selected && preview && (
           <div className="shrink-0 border-t border-black/[0.07] bg-white/70 p-4 sm:p-5">
             <p className="text-sm font-semibold">{locale === "tr" ? selected.name_tr : selected.name_en}</p>
+            <label className="mt-3 block text-xs font-bold text-muted">
+              {t("grams")}
+              <Input
+                type="number"
+                min={1}
+                max={2000}
+                value={grams}
+                onChange={(e) => setGrams(Math.max(1, Number(e.target.value) || 1))}
+                className="mt-2 bg-white text-lg font-semibold tabular-nums"
+              />
+              <span className="mt-1.5 block text-[11px] font-medium normal-case tracking-normal text-muted">{t("gramsHint")}</span>
+            </label>
             <div className="mt-3 flex flex-wrap gap-2">
               {(
                 [
@@ -1240,17 +1252,6 @@ function FoodSearchDialog({
                 </button>
               ))}
             </div>
-            <label className="mt-3 block text-xs font-bold text-muted">
-              {t("grams")}
-              <Input
-                type="number"
-                min={1}
-                max={2000}
-                value={grams}
-                onChange={(e) => setGrams(Math.max(1, Number(e.target.value) || 1))}
-                className="mt-2 bg-white tabular-nums"
-              />
-            </label>
             <p className="mt-3 text-sm font-semibold tabular-nums">
               {preview.calories} kcal · P {preview.protein} · C {preview.carbs} · F {preview.fat}
             </p>

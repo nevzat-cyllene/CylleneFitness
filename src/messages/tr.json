@@ -269,6 +269,7 @@
     "portionMedium": "Orta",
     "portionLarge": "Büyük",
     "grams": "Gram",
+    "gramsHint": "İstediğin gramı yaz (örn. 145)",
     "addActivity": "Aktivite ekle",
     "activityTitle": "Aktivite kaydet",
     "activityBody": "MET × vücut ağırlığı × süre ile yakılan kalori tahmini.",

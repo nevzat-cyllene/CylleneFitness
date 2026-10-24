@@ -269,6 +269,7 @@
     "portionMedium": "Medium",
     "portionLarge": "Large",
     "grams": "Grams",
+    "gramsHint": "Enter any amount (e.g. 145)",
     "addActivity": "Add activity",
     "activityTitle": "Log activity",
     "activityBody": "Burn estimate via MET × body weight × duration.",

@@ -16,6 +16,8 @@ export type FoodItem = {
   id: string;
   name_tr: string;
   name_en: string;
+  /** Extra search terms (TR/EN), lowercase-friendly */
+  aliases?: string[];
   /** Grams for S / M / L presets */
   portions: { small: number; medium: number; large: number };
   per100g: FoodMacros;
@@ -25,7 +27,7 @@ export const FOODS_DB: FoodItem[] = [
   { id: "oats", name_tr: "Yulaf ezmesi (kuru)", name_en: "Oats (dry)", portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 389, protein: 17, carbs: 66, fat: 7 } },
   { id: "egg", name_tr: "Yumurta (bütün)", name_en: "Egg (whole)", portions: { small: 50, medium: 60, large: 70 }, per100g: { calories: 143, protein: 13, carbs: 1, fat: 10 } },
   { id: "egg-white", name_tr: "Yumurta akı", name_en: "Egg white", portions: { small: 30, medium: 66, large: 100 }, per100g: { calories: 52, protein: 11, carbs: 1, fat: 0 } },
-  { id: "chicken-breast", name_tr: "Tavuk göğsü (pişmiş)", name_en: "Chicken breast (cooked)", portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 165, protein: 31, carbs: 0, fat: 4 } },
+  { id: "chicken-breast", name_tr: "Tavuk göğsü (pişmiş)", name_en: "Chicken breast (cooked)", aliases: ["tavuk", "göğüs", "gogus", "chicken"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 165, protein: 31, carbs: 0, fat: 4 } },
   { id: "turkey", name_tr: "Hindi (pişmiş)", name_en: "Turkey (cooked)", portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 135, protein: 30, carbs: 0, fat: 1 } },
   { id: "salmon", name_tr: "Somon (pişmiş)", name_en: "Salmon (cooked)", portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 206, protein: 22, carbs: 0, fat: 13 } },
   { id: "tuna", name_tr: "Ton balığı (suda)", name_en: "Tuna (canned in water)", portions: { small: 60, medium: 100, large: 150 }, per100g: { calories: 86, protein: 19, carbs: 0, fat: 1 } },
@@ -54,8 +56,8 @@ export const FOODS_DB: FoodItem[] = [
   { id: "yogurt-greek", name_tr: "Yoğurt (süzme/Greek)", name_en: "Greek yogurt (plain)", portions: { small: 100, medium: 170, large: 250 }, per100g: { calories: 97, protein: 9, carbs: 4, fat: 5 } },
   { id: "yogurt-plain", name_tr: "Yoğurt (sade)", name_en: "Yogurt (plain)", portions: { small: 100, medium: 170, large: 250 }, per100g: { calories: 61, protein: 3, carbs: 5, fat: 3 } },
   { id: "milk-semi", name_tr: "Süt (%1.5)", name_en: "Milk (1.5%)", portions: { small: 100, medium: 200, large: 300 }, per100g: { calories: 47, protein: 3, carbs: 5, fat: 2 } },
-  { id: "cheese-white", name_tr: "Beyaz peynir", name_en: "White cheese (feta-style)", portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 264, protein: 14, carbs: 4, fat: 21 } },
-  { id: "cottage", name_tr: "Lor / cottage cheese", name_en: "Cottage cheese", portions: { small: 80, medium: 150, large: 220 }, per100g: { calories: 98, protein: 11, carbs: 3, fat: 4 } },
+  { id: "cheese-white", name_tr: "Beyaz peynir", name_en: "White cheese (feta-style)", aliases: ["peynir", "feta", "beyaz"], portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 264, protein: 14, carbs: 4, fat: 21 } },
+  { id: "cottage", name_tr: "Lor / cottage cheese", name_en: "Cottage cheese", aliases: ["lor", "cottage"], portions: { small: 80, medium: 150, large: 220 }, per100g: { calories: 98, protein: 11, carbs: 3, fat: 4 } },
   { id: "whey", name_tr: "Protein tozu (whey)", name_en: "Whey protein powder", portions: { small: 25, medium: 30, large: 40 }, per100g: { calories: 400, protein: 80, carbs: 8, fat: 5 } },
   { id: "olive-oil", name_tr: "Zeytinyağı", name_en: "Olive oil", portions: { small: 5, medium: 10, large: 15 }, per100g: { calories: 884, protein: 0, carbs: 0, fat: 100 } },
   { id: "butter", name_tr: "Tereyağı", name_en: "Butter", portions: { small: 5, medium: 10, large: 20 }, per100g: { calories: 717, protein: 1, carbs: 0, fat: 81 } },
@@ -110,6 +112,30 @@ export const FOODS_DB: FoodItem[] = [
   { id: "soy-sauce", name_tr: "Soya sosu", name_en: "Soy sauce", portions: { small: 5, medium: 15, large: 30 }, per100g: { calories: 53, protein: 8, carbs: 5, fat: 0 } },
   { id: "protein-bar", name_tr: "Protein bar", name_en: "Protein bar", portions: { small: 40, medium: 55, large: 70 }, per100g: { calories: 370, protein: 30, carbs: 35, fat: 10 } },
   { id: "ice-cream", name_tr: "Dondurma (vanilya)", name_en: "Ice cream (vanilla)", portions: { small: 50, medium: 100, large: 150 }, per100g: { calories: 207, protein: 4, carbs: 24, fat: 11 } },
+  { id: "ezine", name_tr: "Ezine peyniri", name_en: "Ezine cheese", aliases: ["ezine", "ezine peynir", "ezine peyniri"], portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 270, protein: 17, carbs: 2, fat: 22 } },
+  { id: "kashar", name_tr: "Kaşar peyniri", name_en: "Kashar / kasseri cheese", aliases: ["kaşar", "kasar", "kashar", "peynir"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 355, protein: 25, carbs: 2, fat: 28 } },
+  { id: "tulum", name_tr: "Tulum peyniri", name_en: "Tulum cheese", aliases: ["tulum", "peynir"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 330, protein: 20, carbs: 2, fat: 27 } },
+  { id: "labneh", name_tr: "Labne", name_en: "Labneh", aliases: ["labne", "labneh"], portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 160, protein: 8, carbs: 4, fat: 12 } },
+  { id: "sucuk", name_tr: "Sucuk", name_en: "Sucuk (Turkish sausage)", aliases: ["sucuk", "sujuk"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 332, protein: 18, carbs: 2, fat: 28 } },
+  { id: "pastirma", name_tr: "Pastırma", name_en: "Pastirma", aliases: ["pastırma", "pastirma", "basturma"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 250, protein: 30, carbs: 1, fat: 14 } },
+  { id: "salami", name_tr: "Salam", name_en: "Salami", aliases: ["salam", "salami"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 336, protein: 22, carbs: 2, fat: 27 } },
+  { id: "olive-green", name_tr: "Yeşil zeytin", name_en: "Green olives", aliases: ["zeytin", "olive"], portions: { small: 15, medium: 30, large: 50 }, per100g: { calories: 145, protein: 1, carbs: 4, fat: 15 } },
+  { id: "olive-black", name_tr: "Siyah zeytin", name_en: "Black olives", aliases: ["zeytin", "olive"], portions: { small: 15, medium: 30, large: 50 }, per100g: { calories: 116, protein: 1, carbs: 6, fat: 11 } },
+  { id: "simit", name_tr: "Simit", name_en: "Simit", aliases: ["simit", "gevrek"], portions: { small: 50, medium: 100, large: 120 }, per100g: { calories: 280, protein: 9, carbs: 52, fat: 5 } },
+  { id: "pide-bread", name_tr: "Pide ekmeği", name_en: "Pide bread", aliases: ["pide", "ekmek"], portions: { small: 40, medium: 80, large: 120 }, per100g: { calories: 270, protein: 8, carbs: 52, fat: 3 } },
+  { id: "lahmacun", name_tr: "Lahmacun", name_en: "Lahmacun", aliases: ["lahmacun", "lahmajun"], portions: { small: 80, medium: 120, large: 160 }, per100g: { calories: 210, protein: 9, carbs: 28, fat: 7 } },
+  { id: "menemen", name_tr: "Menemen", name_en: "Menemen", aliases: ["menemen"], portions: { small: 150, medium: 250, large: 350 }, per100g: { calories: 95, protein: 5, carbs: 4, fat: 7 } },
+  { id: "eggs-scrambled", name_tr: "Omlet / sahanda yumurta", name_en: "Scrambled / fried eggs", aliases: ["omlet", "sahanda", "yumurta"], portions: { small: 60, medium: 100, large: 140 }, per100g: { calories: 154, protein: 11, carbs: 1, fat: 12 } },
+  { id: "cucumber-pickle", name_tr: "Turşu (salatalık)", name_en: "Pickle (cucumber)", aliases: ["turşu", "tursu", "pickle"], portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 11, protein: 0, carbs: 2, fat: 0 } },
+  { id: "red-lentil-soup", name_tr: "Mercimek çorbası", name_en: "Red lentil soup", aliases: ["çorba", "corba", "mercimek"], portions: { small: 150, medium: 250, large: 350 }, per100g: { calories: 56, protein: 3, carbs: 8, fat: 1 } },
+  { id: "ayran", name_tr: "Ayran", name_en: "Ayran", aliases: ["ayran"], portions: { small: 100, medium: 200, large: 300 }, per100g: { calories: 35, protein: 2, carbs: 3, fat: 1 } },
+  { id: "baklava", name_tr: "Baklava", name_en: "Baklava", aliases: ["baklava"], portions: { small: 30, medium: 50, large: 80 }, per100g: { calories: 428, protein: 7, carbs: 50, fat: 23 } },
+  { id: "helva", name_tr: "Tahin helvası", name_en: "Halva (tahini)", aliases: ["helva", "halva", "tahin helva"], portions: { small: 20, medium: 40, large: 60 }, per100g: { calories: 520, protein: 13, carbs: 50, fat: 30 } },
+  { id: "tahini", name_tr: "Tahin", name_en: "Tahini", aliases: ["tahin", "tahini"], portions: { small: 10, medium: 20, large: 30 }, per100g: { calories: 595, protein: 17, carbs: 21, fat: 54 } },
+  { id: "grape-molasses", name_tr: "Üzüm pekmezi", name_en: "Grape molasses", aliases: ["pekmez", "üzüm pekmezi"], portions: { small: 10, medium: 20, large: 30 }, per100g: { calories: 290, protein: 1, carbs: 72, fat: 0 } },
+  { id: "rice-pudding", name_tr: "Sütlaç", name_en: "Rice pudding (sutlac)", aliases: ["sütlaç", "sutlac"], portions: { small: 100, medium: 150, large: 220 }, per100g: { calories: 110, protein: 3, carbs: 18, fat: 3 } },
+  { id: "kokorec", name_tr: "Kokoreç", name_en: "Kokorec", aliases: ["kokoreç", "kokorec"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 220, protein: 16, carbs: 4, fat: 15 } },
+  { id: "doner", name_tr: "Döner (karışık)", name_en: "Doner kebab (mixed)", aliases: ["döner", "doner", "kebab"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 215, protein: 18, carbs: 5, fat: 13 } },
 ];
 
 export function searchFoods(query: string, locale: "tr" | "en" = "tr"): FoodItem[] {
@@ -117,11 +143,13 @@ export function searchFoods(query: string, locale: "tr" | "en" = "tr"): FoodItem
   if (!q) return FOODS_DB.slice(0, 24);
   return FOODS_DB.filter((f) => {
     const name = locale === "tr" ? f.name_tr : f.name_en;
+    const aliasHit = (f.aliases ?? []).some((a) => a.toLowerCase().includes(q) || q.includes(a.toLowerCase()));
     return (
       name.toLowerCase().includes(q) ||
       f.name_tr.toLowerCase().includes(q) ||
       f.name_en.toLowerCase().includes(q) ||
-      f.id.includes(q)
+      f.id.includes(q) ||
+      aliasHit
     );
   }).slice(0, 30);
 }
