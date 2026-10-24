@@ -46,9 +46,12 @@ type DashboardMetric = {
 type DashboardProgressOverviewProps = {
   name: string | null;
   goal: Goal | null;
+  heightCm: number | null;
   targetWeightKg: number | null;
   metrics: DashboardMetric[];
 };
+
+type ChangeTone = "positive" | "negative" | "neutral";
 
 type MetricKind = "weight" | "waist";
 
@@ -91,6 +94,37 @@ function normalizeMetrics(metrics: DashboardMetric[]) {
   );
 }
 
+function weightChangeTone(
+  previousWeight: number | null | undefined,
+  currentWeight: number | null,
+  heightCm: number | null,
+  targetWeightKg: number | null,
+): ChangeTone {
+  if (previousWeight == null || currentWeight == null || heightCm == null || heightCm <= 0) {
+    return "neutral";
+  }
+
+  const delta = currentWeight - previousWeight;
+  if (Math.abs(delta) < 0.05) return "neutral";
+
+  const bmi = currentWeight / Math.pow(heightCm / 100, 2);
+  if (bmi >= 25) return delta < 0 ? "positive" : "negative";
+  if (bmi < 18.5) return delta > 0 ? "positive" : "negative";
+
+  if (targetWeightKg != null) {
+    const closerToTarget =
+      Math.abs(currentWeight - targetWeightKg) <
+      Math.abs(previousWeight - targetWeightKg);
+    const fartherFromTarget =
+      Math.abs(currentWeight - targetWeightKg) >
+      Math.abs(previousWeight - targetWeightKg);
+    if (closerToTarget) return "positive";
+    if (fartherFromTarget) return "negative";
+  }
+
+  return "neutral";
+}
+
 function ChangeIcon({
   delta,
   className,
@@ -111,6 +145,7 @@ function ChangeIcon({
 export function DashboardProgressOverview({
   name,
   goal,
+  heightCm,
   targetWeightKg,
   metrics,
 }: DashboardProgressOverviewProps) {
@@ -140,6 +175,10 @@ export function DashboardProgressOverview({
   }, [rows, today]);
 
   const latest = rows.at(-1) ?? null;
+  const recordedHeight = [...rows]
+    .reverse()
+    .find((row) => row.height_cm != null)?.height_cm ?? null;
+  const bmiHeightCm = heightCm ?? recordedHeight;
   const firstWeight = last30.find((row) => row.weight_kg != null)?.weight_kg ?? null;
   const latestWeight = [...last30].reverse().find((row) => row.weight_kg != null)?.weight_kg ?? null;
   const firstWaist = last30.find((row) => row.waist_cm != null)?.waist_cm ?? null;
@@ -256,10 +295,16 @@ export function DashboardProgressOverview({
             row.weight_kg != null && previousWeight != null
               ? Math.round((row.weight_kg - previousWeight) * 10) / 10
               : null,
+          tone: weightChangeTone(
+            previousWeight,
+            row.weight_kg,
+            bmiHeightCm,
+            targetWeightKg,
+          ),
         };
       })
       .reverse();
-  }, [last30]);
+  }, [bmiHeightCm, last30, targetWeightKg]);
 
   return (
     <div className="space-y-5 pb-8 sm:space-y-6">
@@ -391,7 +436,7 @@ export function DashboardProgressOverview({
                       <td className="px-4 py-4 tabular-nums">{row.weight_kg != null ? `${formatNumber(row.weight_kg, locale)} kg` : "—"}</td>
                       <td className="px-4 py-4 tabular-nums text-muted">{row.waist_cm != null ? `${formatNumber(row.waist_cm, locale)} cm` : "—"}</td>
                       <td className="px-4 py-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.045] px-2.5 py-1 text-xs font-semibold tabular-nums text-muted">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${row.tone === "positive" ? "bg-emerald-500/12 text-emerald-700" : row.tone === "negative" ? "bg-rose-500/12 text-rose-700" : "bg-black/[0.045] text-muted"}`}>
                           <ChangeIcon delta={row.delta} className="h-3.5 w-3.5" />
                           {row.delta != null ? `${row.delta > 0 ? "+" : ""}${formatNumber(row.delta, locale)} kg` : "—"}
                         </span>

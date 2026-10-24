@@ -7,6 +7,7 @@ import type { Goal } from "@/lib/types";
 type DashboardProfile = {
   display_name: string | null;
   goal: Goal | null;
+  height_cm: number | null;
   target_weight_kg: number | null;
 };
 
@@ -40,7 +41,7 @@ export default async function DashboardPage({
     const [profileResult, metricsResult] = await Promise.all([
       supabase
         .from("profiles")
-        .select("display_name, goal, target_weight_kg")
+        .select("display_name, goal, height_cm, target_weight_kg")
         .eq("id", user.id)
         .maybeSingle(),
       supabase
@@ -61,6 +62,7 @@ export default async function DashboardPage({
       <DashboardProgressOverview
         name={profile?.display_name ?? null}
         goal={profile?.goal ?? null}
+        heightCm={profile?.height_cm ?? null}
         targetWeightKg={profile?.target_weight_kg ?? null}
         metrics={metrics}
       />
