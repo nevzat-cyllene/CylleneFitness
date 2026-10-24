@@ -14,13 +14,22 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
-  Legend,
 } from "recharts";
 import { getExercise } from "@/lib/exercises/data";
 import { motion } from "framer-motion";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
 import type { ActivityLevel, Goal, Sex } from "@/lib/types";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Share2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  buildWeeklyAverages,
+  formatDateRange,
+  formatSignedDelta,
+  insightSeries,
+  seriesDelta,
+  twoWeekDelta,
+  type InsightWindow,
+} from "@/lib/progress/weekly-series";
 
 type Metric = {
   id: string;
@@ -39,37 +48,7 @@ type PR = {
   achieved_at: string;
 };
 
-type SessionRow = {
-  id: string;
-  title: string;
-  started_at: string;
-  finished_at: string | null;
-};
-
-function startOfWeek(date: Date) {
-  const d = new Date(date);
-  d.setHours(12, 0, 0, 0);
-  const day = d.getDay() || 7;
-  d.setDate(d.getDate() - day + 1);
-  return d;
-}
-
-function addDays(date: Date, n: number) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + n);
-  return d;
-}
-
-function toISODate(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function formatDay(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "short",
-  }).format(new Date(`${iso}T12:00:00`));
-}
+type FocusMetric = "weight" | "waist";
 
 function formatFull(iso: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {
@@ -79,16 +58,32 @@ function formatFull(iso: string, locale: string) {
   }).format(new Date(`${iso}T12:00:00`));
 }
 
-function avg(nums: number[]) {
-  if (!nums.length) return null;
-  return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
+function insightSubtitle(
+  delta: number | null,
+  windowWeeks: InsightWindow,
+  unit: string,
+  locale: string,
+  t: (key: string, values?: Record<string, string | number>) => string,
+) {
+  if (delta == null) return t("notEnoughData");
+  const abs = Math.abs(delta).toLocaleString(
+    locale === "en" ? "en-US" : "tr-TR",
+    { maximumFractionDigits: 1 },
+  );
+  if (delta < 0) {
+    return t("insightDown", { weeks: windowWeeks, value: abs, unit });
+  }
+  if (delta > 0) {
+    return t("insightUp", { weeks: windowWeeks, value: abs, unit });
+  }
+  return t("insightFlat", { weeks: windowWeeks });
 }
 
-function deltaLabel(curr: number | null, prev: number | null) {
-  if (curr == null || prev == null) return null;
-  const d = Math.round((curr - prev) * 10) / 10;
-  if (d === 0) return "0";
-  return d > 0 ? `+${d}` : `${d}`;
+function kpiClass(delta: number | null) {
+  if (delta == null) return "text-muted";
+  if (delta < 0) return "text-[#1f6b4a]";
+  if (delta > 0) return "text-[#b45309]";
+  return "text-muted";
 }
 
 export function ProgressClient() {
@@ -96,9 +91,8 @@ export function ProgressClient() {
   const locale = useLocale() as "tr" | "en";
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [prs, setPrs] = useState<PR[]>([]);
-  const [sessions, setSessions] = useState<SessionRow[]>([]);
-  const [adherence, setAdherence] = useState({ hit: 0, total: 0 });
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [focus, setFocus] = useState<FocusMetric>("waist");
+  const [windowWeeks, setWindowWeeks] = useState<InsightWindow>(2);
   const [weight, setWeight] = useState("");
   const [waist, setWaist] = useState("");
   const [height, setHeight] = useState("");
@@ -111,15 +105,7 @@ export function ProgressClient() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const since = toISODate(addDays(new Date(), -120));
-
-    const [
-      { data: m },
-      { data: p },
-      { data: targets },
-      { data: logs },
-      { data: sess },
-    ] = await Promise.all([
+    const [{ data: m }, { data: p }] = await Promise.all([
       supabase
         .from("body_metrics")
         .select("*")
@@ -131,132 +117,64 @@ export function ProgressClient() {
         .select("*")
         .eq("user_id", user.id)
         .order("achieved_at", { ascending: false })
-        .limit(20),
-      supabase
-        .from("nutrition_targets")
-        .select("calories")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("nutrition_logs")
-        .select("logged_on, calories")
-        .eq("user_id", user.id)
-        .gte(
-          "logged_on",
-          new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
-        ),
-      supabase
-        .from("workout_sessions")
-        .select("id, title, started_at, finished_at")
-        .eq("user_id", user.id)
-        .gte("started_at", `${since}T00:00:00`)
-        .order("started_at", { ascending: true })
-        .limit(80),
+        .limit(12),
     ]);
 
     setMetrics((m as Metric[]) ?? []);
     setPrs((p as PR[]) ?? []);
-    setSessions((sess as SessionRow[]) ?? []);
-
-    const calTarget = targets?.calories ?? 2200;
-    const byDay = new Map<string, number>();
-    for (const row of logs ?? []) {
-      byDay.set(
-        row.logged_on,
-        (byDay.get(row.logged_on) ?? 0) + (row.calories ?? 0),
-      );
-    }
-    let hit = 0;
-    for (const total of byDay.values()) {
-      if (Math.abs(total - calTarget) / calTarget <= 0.1) hit += 1;
-    }
-    setAdherence({ hit, total: Math.max(byDay.size, 7) });
   }
 
   useEffect(() => {
     void load();
   }, []);
 
-  const weekStart = useMemo(
-    () => addDays(startOfWeek(new Date()), weekOffset * 7),
-    [weekOffset],
+  const weekly = useMemo(() => buildWeeklyAverages(metrics), [metrics]);
+
+  const series = useMemo(
+    () => insightSeries(weekly, focus, windowWeeks),
+    [weekly, focus, windowWeeks],
   );
-  const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
-  const weekStartIso = toISODate(weekStart);
-  const weekEndIso = toISODate(weekEnd);
 
-  const weeklyRows = useMemo(() => {
-    const groups = new Map<string, Metric[]>();
-    for (const metric of metrics) {
-      const key = toISODate(startOfWeek(new Date(`${metric.recorded_at}T12:00:00`)));
-      groups.set(key, [...(groups.get(key) ?? []), metric]);
-    }
-
-    const sessionCounts = new Map<string, number>();
-    for (const s of sessions) {
-      const key = toISODate(startOfWeek(new Date(s.started_at)));
-      sessionCounts.set(key, (sessionCounts.get(key) ?? 0) + 1);
-    }
-
-    return [...groups.keys()]
-      .concat([...sessionCounts.keys()])
-      .filter((v, i, arr) => arr.indexOf(v) === i)
-      .sort()
-      .map((week) => {
-        const rows = groups.get(week) ?? [];
-        const weights = rows
-          .map((r) => r.weight_kg)
-          .filter((v): v is number => v != null);
-        const waists = rows
-          .map((r) => r.waist_cm)
-          .filter((v): v is number => v != null);
-        const end = addDays(new Date(`${week}T12:00:00`), 6);
-        return {
-          week,
-          label: `${formatDay(week, locale)} – ${formatDay(toISODate(end), locale)}`,
-          weight: avg(weights),
-          waist: avg(waists),
-          entries: rows.length,
-          workouts: sessionCounts.get(week) ?? 0,
-        };
-      });
-  }, [metrics, sessions, locale]);
+  const focusDelta = useMemo(() => seriesDelta(series), [series]);
+  const weight2w = useMemo(() => twoWeekDelta(weekly, "weight"), [weekly]);
+  const waist2w = useMemo(() => twoWeekDelta(weekly, "waist"), [weekly]);
 
   const chartData = useMemo(
     () =>
-      weeklyRows.map((row) => ({
-        week: row.week,
-        label: row.label,
-        weight: row.weight,
-        waist: row.waist,
-        workouts: row.workouts,
+      series.map((p) => ({
+        label:
+          p.weeksAgo === 0
+            ? t("relToday")
+            : t("relWeeksAgo", { n: p.weeksAgo }),
+        value: p.value,
+        range: formatDateRange(p.weekStart, p.weekEnd, locale),
       })),
-    [weeklyRows],
+    [series, t, locale],
   );
 
-  const weekMetrics = useMemo(
-    () =>
-      metrics.filter(
-        (m) => m.recorded_at >= weekStartIso && m.recorded_at <= weekEndIso,
-      ),
-    [metrics, weekStartIso, weekEndIso],
-  );
+  const unit = focus === "weight" ? "kg" : "cm";
+  const title =
+    focus === "waist" ? t("waistChangeTitle") : t("weightChangeTitle");
 
-  const weekSessions = useMemo(
-    () =>
-      sessions.filter((s) => {
-        const d = s.started_at.slice(0, 10);
-        return d >= weekStartIso && d <= weekEndIso;
-      }),
-    [sessions, weekStartIso, weekEndIso],
-  );
-
-  const thisWeek = weeklyRows.find((r) => r.week === weekStartIso);
-  const prevWeek = weeklyRows.find(
-    (r) => r.week === toISODate(addDays(weekStart, -7)),
-  );
-  const weightDelta = deltaLabel(thisWeek?.weight ?? null, prevWeek?.weight ?? null);
-  const waistDelta = deltaLabel(thisWeek?.waist ?? null, prevWeek?.waist ?? null);
+  const tableRows = useMemo(() => {
+    return [...series].reverse().map((p, i, arr) => {
+      const older = arr[i + 1];
+      let delta: number | null = null;
+      if (p.value != null && older?.value != null) {
+        delta = Math.round((p.value - older.value) * 10) / 10;
+      }
+      return {
+        key: p.weekStart,
+        range: formatDateRange(p.weekStart, p.weekEnd, locale),
+        value: p.value,
+        delta,
+        relative:
+          p.weeksAgo === 0
+            ? t("relToday")
+            : t("relWeeksAgo", { n: p.weeksAgo }),
+      };
+    });
+  }, [series, locale, t]);
 
   async function maybeRecalcTargets(newWeightKg: number) {
     const supabase = createClient();
@@ -360,63 +278,157 @@ export function ProgressClient() {
     }
   }
 
+  async function shareSummary() {
+    const text = [
+      title,
+      insightSubtitle(focusDelta, windowWeeks, unit, locale, t),
+      `${t("kpiWeight2w")}: ${formatSignedDelta(weight2w, "kg", locale)}`,
+      `${t("kpiWaist2w")}: ${formatSignedDelta(waist2w, "cm", locale)}`,
+    ].join("\n");
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t("title"), text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast.success(t("copied"));
+      }
+    } catch {
+      // user cancelled share
+    }
+  }
+
+  const recentLogs = useMemo(
+    () => [...metrics].reverse().slice(0, 8),
+    [metrics],
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-4xl text-accent-strong">{t("title")}</h1>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white/70 px-2 py-1">
-          <button
-            type="button"
-            className="rounded-lg p-2 hover:bg-black/5"
-            onClick={() => setWeekOffset((v) => v - 1)}
-            aria-label="prev"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div className="min-w-[160px] text-center text-sm font-semibold">
-            {formatDay(weekStartIso, locale)} – {formatDay(weekEndIso, locale)}
+      <h1 className="font-display text-4xl text-accent-strong">{t("title")}</h1>
+
+      <div className="flex flex-wrap gap-2">
+        <Chip active={focus === "waist"} onClick={() => setFocus("waist")}>
+          {t("waist")}
+        </Chip>
+        <Chip active={focus === "weight"} onClick={() => setFocus("weight")}>
+          {t("weight")}
+        </Chip>
+      </div>
+
+      {/* Insight report card — reference layout */}
+      <section className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
+              {title}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {insightSubtitle(focusDelta, windowWeeks, unit, locale, t)}
+            </p>
           </div>
           <button
             type="button"
-            className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-40"
-            onClick={() => setWeekOffset((v) => Math.min(0, v + 1))}
-            disabled={weekOffset >= 0}
-            aria-label="next"
+            onClick={() => void shareSummary()}
+            className="rounded-xl border border-border p-2 text-muted transition hover:bg-black/5 hover:text-accent-strong"
+            aria-label={t("share")}
           >
-            <ChevronRight size={18} />
+            <Share2 size={18} />
           </button>
         </div>
-      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label={t("weight")}
-          value={thisWeek?.weight != null ? `${thisWeek.weight} kg` : "—"}
-          delta={weightDelta}
-        />
-        <StatCard
-          label={t("waist")}
-          value={thisWeek?.waist != null ? `${thisWeek.waist} cm` : "—"}
-          delta={waistDelta}
-        />
-        <StatCard
-          label={locale === "tr" ? "Antrenman" : "Workouts"}
-          value={String(weekSessions.length)}
-        />
-        <StatCard
-          label={t("adherence")}
-          value={t("adherenceDays", {
-            hit: adherence.hit,
-            total: Math.min(7, adherence.total),
-          })}
-        />
-      </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {([2, 4, 8] as InsightWindow[]).map((w) => (
+            <Chip
+              key={w}
+              active={windowWeeks === w}
+              onClick={() => setWindowWeeks(w)}
+            >
+              {t("windowWeeks", { n: w })}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="mt-6 h-64 sm:h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={chartData}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="4 4"
+                vertical={false}
+                stroke="rgba(15,26,20,0.1)"
+              />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 12, fill: "#6b7280" }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: "#6b7280" }}
+                axisLine={false}
+                tickLine={false}
+                domain={["auto", "auto"]}
+                width={44}
+                unit={` ${unit}`}
+              />
+              <Tooltip
+                formatter={(v) => [
+                  v == null ? "—" : `${v} ${unit}`,
+                  focus === "waist" ? t("waist") : t("weight"),
+                ]}
+                labelFormatter={(_, payload) =>
+                  (payload?.[0]?.payload?.range as string) ?? ""
+                }
+              />
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke="#3b82f6"
+                strokeWidth={2.5}
+                dot={{ r: 5, fill: "#3b82f6", strokeWidth: 0 }}
+                activeDot={{ r: 6 }}
+                connectNulls
+                animationDuration={650}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="mt-6 grid gap-6 border-t border-border/80 pt-5 sm:grid-cols-2">
+          <div>
+            <p className="text-sm text-muted">{t("kpiWeight2w")}</p>
+            <p
+              className={cn(
+                "mt-1 font-display text-3xl font-semibold tabular-nums",
+                kpiClass(weight2w),
+              )}
+            >
+              {formatSignedDelta(weight2w, "kg", locale)}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-muted">{t("kpiWaist2w")}</p>
+            <p
+              className={cn(
+                "mt-1 font-display text-3xl font-semibold tabular-nums",
+                kpiClass(waist2w),
+              )}
+            >
+              {formatSignedDelta(waist2w, "cm", locale)}
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div className="glass rounded-2xl p-4">
+        <p className="mb-2 text-sm font-semibold">{t("addMetric")}</p>
         <div className="grid gap-2 sm:grid-cols-4">
           <Input
             placeholder={t("weight")}
@@ -442,143 +454,90 @@ export function ProgressClient() {
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
+        <p className="mt-2 text-xs text-muted">{t("waistHint")}</p>
         <Button className="mt-3" onClick={() => void addMetric()}>
           {t("addMetric")}
         </Button>
       </div>
 
-      <div className="glass rounded-2xl p-4">
-        <h2 className="font-display text-2xl">
-          {locale === "tr" ? "Haftalık trend" : "Weekly trend"}
-        </h2>
-        <div className="mt-3 h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,26,20,0.08)" />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11 }}
-                interval="preserveStartEnd"
-              />
-              <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
-              <Tooltip
-                labelFormatter={(_, payload) =>
-                  (payload?.[0]?.payload?.label as string) ?? ""
-                }
-              />
-              <Legend />
-              <Line
-                type="monotone"
-                dataKey="weight"
-                stroke="#1f6b4a"
-                strokeWidth={2.5}
-                dot={{ r: 4 }}
-                connectNulls
-                name={`${t("weight")} (kg)`}
-                animationDuration={650}
-              />
-              <Line
-                type="monotone"
-                dataKey="waist"
-                stroke="#e8a317"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-                name={`${t("waist")} (cm)`}
-                animationDuration={650}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
       <section className="glass rounded-2xl p-4">
-        <h2 className="font-display text-2xl">
-          {locale === "tr" ? "Haftalık tablo" : "Weekly table"}
-        </h2>
+        <h2 className="font-display text-2xl">{t("weeklyTable")}</h2>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[420px] text-left text-sm">
             <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-2 py-2">{locale === "tr" ? "Tarih" : "Dates"}</th>
-                <th className="px-2 py-2">{t("weight")}</th>
-                <th className="px-2 py-2">{t("waist")}</th>
-                <th className="px-2 py-2">{locale === "tr" ? "Antrenman" : "Workouts"}</th>
-                <th className="px-2 py-2">{locale === "tr" ? "Ölçüm" : "Logs"}</th>
+                <th className="px-2 py-2">{t("colPeriod")}</th>
+                <th className="px-2 py-2">{t("colDates")}</th>
+                <th className="px-2 py-2">
+                  {focus === "waist" ? t("waist") : t("weight")}
+                </th>
+                <th className="px-2 py-2">Δ</th>
               </tr>
             </thead>
             <tbody>
-              {weeklyRows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-2 py-6 text-muted">
-                    —
-                  </td>
-                </tr>
-              )}
-              {[...weeklyRows].reverse().slice(0, 12).map((row, i, arr) => {
-                const older = arr[i + 1];
-                const wDelta = deltaLabel(row.weight, older?.weight ?? null);
-                const waistD = deltaLabel(row.waist, older?.waist ?? null);
-                return (
-                  <tr
-                    key={row.week}
-                    className={`border-b border-border/60 last:border-0 ${
-                      row.week === weekStartIso ? "bg-accent/5" : ""
-                    }`}
-                  >
-                    <td className="px-2 py-3 font-medium">{row.label}</td>
-                    <td className="px-2 py-3">
-                      {row.weight ?? "—"}
-                      {wDelta ? (
-                        <span className="ml-2 text-xs text-muted">{wDelta}</span>
-                      ) : null}
-                    </td>
-                    <td className="px-2 py-3">
-                      {row.waist ?? "—"}
-                      {waistD ? (
-                        <span className="ml-2 text-xs text-muted">{waistD}</span>
-                      ) : null}
-                    </td>
-                    <td className="px-2 py-3">{row.workouts}</td>
-                    <td className="px-2 py-3 text-muted">{row.entries}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="glass rounded-2xl p-4">
-        <h2 className="font-display text-2xl">
-          {locale === "tr" ? "Bu haftanın kayıtları" : "This week’s logs"}
-        </h2>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted">
-              <tr>
-                <th className="px-2 py-2">{locale === "tr" ? "Tarih" : "Date"}</th>
-                <th className="px-2 py-2">{t("weight")}</th>
-                <th className="px-2 py-2">{t("waist")}</th>
-                <th className="px-2 py-2">{t("notes")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {weekMetrics.length === 0 && (
+              {tableRows.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-2 py-6 text-muted">
                     —
                   </td>
                 </tr>
               )}
-              {[...weekMetrics].reverse().map((m) => (
-                <tr key={m.id} className="border-b border-border/60 last:border-0">
-                  <td className="px-2 py-3 font-medium">
+              {tableRows.map((row) => (
+                <tr
+                  key={row.key}
+                  className="border-b border-border/60 last:border-0"
+                >
+                  <td className="px-2 py-3 font-medium">{row.relative}</td>
+                  <td className="px-2 py-3 text-muted">{row.range}</td>
+                  <td className="px-2 py-3 tabular-nums">
+                    {row.value != null ? `${row.value} ${unit}` : "—"}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-2 py-3 tabular-nums",
+                      kpiClass(row.delta),
+                    )}
+                  >
+                    {row.delta == null
+                      ? "—"
+                      : formatSignedDelta(row.delta, unit, locale)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="glass rounded-2xl p-4">
+        <h2 className="font-display text-xl">{t("recentLogs")}</h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[400px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase text-muted">
+              <tr>
+                <th className="px-2 py-2">{t("colDates")}</th>
+                <th className="px-2 py-2">{t("weight")}</th>
+                <th className="px-2 py-2">{t("waist")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentLogs.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="px-2 py-6 text-muted">
+                    —
+                  </td>
+                </tr>
+              )}
+              {recentLogs.map((m) => (
+                <tr
+                  key={m.id}
+                  className="border-b border-border/60 last:border-0"
+                >
+                  <td className="px-2 py-2.5 font-medium">
                     {formatFull(m.recorded_at, locale)}
                   </td>
-                  <td className="px-2 py-3">{m.weight_kg ?? "—"}</td>
-                  <td className="px-2 py-3">{m.waist_cm ?? "—"}</td>
-                  <td className="px-2 py-3 text-muted">{m.notes || "—"}</td>
+                  <td className="px-2 py-2.5">{m.weight_kg ?? "—"}</td>
+                  <td className="px-2 py-2.5">{m.waist_cm ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -587,7 +546,7 @@ export function ProgressClient() {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl">{t("prs")}</h2>
+        <h2 className="font-display text-xl">{t("prs")}</h2>
         <div className="mt-3 space-y-2">
           {prs.length === 0 && <p className="text-sm text-muted">—</p>}
           {prs.map((pr) => {
@@ -620,22 +579,25 @@ export function ProgressClient() {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  delta,
+function Chip({
+  children,
+  active,
+  onClick,
 }: {
-  label: string;
-  value: string;
-  delta?: string | null;
+  children: React.ReactNode;
+  active: boolean;
+  onClick: () => void;
 }) {
   return (
-    <div className="glass rounded-2xl p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        {label}
-      </p>
-      <p className="mt-2 font-display text-3xl text-accent-strong">{value}</p>
-      {delta ? <p className="mt-1 text-xs text-muted">{delta}</p> : null}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "rounded-full px-3 py-1.5 text-xs font-semibold transition",
+        active ? "bg-accent text-white" : "bg-black/5 text-muted hover:bg-black/10",
+      )}
+    >
+      {children}
+    </button>
   );
 }
