@@ -120,7 +120,21 @@
     "caloriesLeft": "cal left",
     "proteinHit": "Protein",
     "logFood": "Log food",
-    "weighIn": "Weigh in"
+    "weighIn": "Weigh in",
+    "progressEyebrow": "YOUR PROGRESS SPACE",
+    "progressDescription": "Follow your weight and waist curves through weekly averages, without unnecessary noise.",
+    "recordMeasurement": "Add measurement",
+    "lastMeasurement": "Last measurement",
+    "weightTrend": "Weight curve",
+    "waistTrend": "Waist curve",
+    "measurementWeeks": "{count} measurement weeks",
+    "trendChange": "change in this chart",
+    "latestValue": "Latest value",
+    "targetWeight": "Target weight",
+    "noMeasurements": "Add your first measurement",
+    "noMeasurementsBody": "Your weight and waist curves will take shape here with weekly averages.",
+    "oneMoreMeasurement": "Add one more measurement",
+    "oneMoreMeasurementBody": "You need measurements from at least two different weeks to see a trend."
   },
   "library": {
     "title": "Exercise Library",

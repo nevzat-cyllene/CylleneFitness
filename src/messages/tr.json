@@ -120,7 +120,21 @@
     "caloriesLeft": "kalori kaldı",
     "proteinHit": "Protein",
     "logFood": "Öğün ekle",
-    "weighIn": "Tartıl"
+    "weighIn": "Tartıl",
+    "progressEyebrow": "İLERLEME ALANIN",
+    "progressDescription": "Kilo ve bel eğrini haftalık ortalamalarla, gereksiz gürültü olmadan izle.",
+    "recordMeasurement": "Ölçüm ekle",
+    "lastMeasurement": "Son ölçüm",
+    "weightTrend": "Kilo eğrisi",
+    "waistTrend": "Bel eğrisi",
+    "measurementWeeks": "{count} ölçüm haftası",
+    "trendChange": "grafikteki değişim",
+    "latestValue": "Güncel değer",
+    "targetWeight": "Hedef kilo",
+    "noMeasurements": "İlk ölçümünü ekle",
+    "noMeasurementsBody": "Kilo ve bel eğrin burada, haftalık ortalamalarla oluşacak.",
+    "oneMoreMeasurement": "Bir ölçüm daha ekle",
+    "oneMoreMeasurementBody": "Eğilimi görmek için en az iki farklı haftadan ölçüm gerekir."
   },
   "library": {
     "title": "Hareket Kütüphanesi",

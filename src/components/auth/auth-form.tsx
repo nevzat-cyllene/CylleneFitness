@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (!err) return;
+    toast.error(
+      locale === "tr"
+        ? "Google girişi başarısız. Cookie’leri temizleyip tekrar dene."
+        : "Google sign-in failed. Clear site cookies and try again.",
+    );
+  }, [locale]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -84,19 +94,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
-  async function google() {
+  function google() {
     setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/${locale}/onboarding`,
-      },
-    });
-    if (error) {
-      toast.error(error.message);
-      setLoading(false);
-    }
+    const next = `/${locale}/onboarding`;
+    const url = `/auth/google?next=${encodeURIComponent(next)}`;
+    // Full navigation: server sets PKCE verifier cookie + redirects to Google.
+    window.location.assign(url);
   }
 
   return (

@@ -1,6 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import {
+  getSupabaseProjectRef,
+  isCurrentProjectAuthCookie,
+} from "@/lib/supabase/project";
 
 type CookieToSet = {
   name: string;
@@ -27,7 +31,22 @@ export async function GET(request: Request) {
       ? `https://${forwardedHost}`
       : origin;
 
+  const projectRef = getSupabaseProjectRef();
   const pendingCookies: CookieToSet[] = [];
+
+  // Expire foreign-project auth cookies so they cannot shadow the session.
+  cookieStore.getAll().forEach((c) => {
+    if (
+      c.name.startsWith("sb-") &&
+      !isCurrentProjectAuthCookie(c.name, projectRef)
+    ) {
+      pendingCookies.push({
+        name: c.name,
+        value: "",
+        options: { path: "/", maxAge: 0 },
+      });
+    }
+  });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -39,12 +58,15 @@ export async function GET(request: Request) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
-            const opts = { path: "/", ...options };
-            // Keep in-request cookie store in sync for follow-up queries.
+            const opts = {
+              path: "/",
+              sameSite: "lax" as const,
+              ...options,
+            };
             try {
               cookieStore.set(name, value, opts);
             } catch {
-              // ignore — redirect response carries Set-Cookie
+              // redirect response carries Set-Cookie
             }
             pendingCookies.push({ name, value, options: opts });
           });
@@ -83,7 +105,6 @@ export async function GET(request: Request) {
   }
 
   const response = NextResponse.redirect(`${base}${redirectPath}`);
-  // Next 15+: cookies().set does not attach to a later redirect — set here.
   pendingCookies.forEach(({ name, value, options }) => {
     response.cookies.set(name, value, options);
   });
