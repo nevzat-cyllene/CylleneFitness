@@ -136,6 +136,16 @@ export const FOODS_DB: FoodItem[] = [
   { id: "rice-pudding", name_tr: "Sütlaç", name_en: "Rice pudding (sutlac)", aliases: ["sütlaç", "sutlac"], portions: { small: 100, medium: 150, large: 220 }, per100g: { calories: 110, protein: 3, carbs: 18, fat: 3 } },
   { id: "kokorec", name_tr: "Kokoreç", name_en: "Kokorec", aliases: ["kokoreç", "kokorec"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 220, protein: 16, carbs: 4, fat: 15 } },
   { id: "doner", name_tr: "Döner (karışık)", name_en: "Doner kebab (mixed)", aliases: ["döner", "doner", "kebab"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 215, protein: 18, carbs: 5, fat: 13 } },
+  { id: "trout", name_tr: "Alabalık (pişmiş)", name_en: "Trout (cooked)", aliases: ["alabalık", "alabalik", "trout"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 190, protein: 27, carbs: 0, fat: 8 } },
+  { id: "mullet", name_tr: "İnci kefali (pişmiş)", name_en: "Mullet (cooked)", aliases: ["inci kefali", "kefal", "kefali", "mullet"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 150, protein: 25, carbs: 0, fat: 5 } },
+  { id: "sea-bass", name_tr: "Levrek (pişmiş)", name_en: "Sea bass (cooked)", aliases: ["levrek", "sea bass"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 124, protein: 24, carbs: 0, fat: 3 } },
+  { id: "sea-bream", name_tr: "Çipura (pişmiş)", name_en: "Sea bream (cooked)", aliases: ["çipura", "cipura", "çupra", "cupra", "sea bream"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 168, protein: 24, carbs: 0, fat: 8 } },
+  { id: "anchovy", name_tr: "Hamsi (pişmiş)", name_en: "Anchovy (cooked)", aliases: ["hamsi", "anchovy"], portions: { small: 60, medium: 100, large: 150 }, per100g: { calories: 210, protein: 29, carbs: 0, fat: 10 } },
+  { id: "mackerel", name_tr: "Uskumru (pişmiş)", name_en: "Mackerel (cooked)", aliases: ["uskumru", "istavrit", "mackerel"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 262, protein: 24, carbs: 0, fat: 18 } },
+  { id: "bluefish", name_tr: "Lüfer (pişmiş)", name_en: "Bluefish (cooked)", aliases: ["lüfer", "lufer", "bluefish"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 159, protein: 26, carbs: 0, fat: 5 } },
+  { id: "whiting", name_tr: "Mezgit (pişmiş)", name_en: "Whiting (cooked)", aliases: ["mezgit", "whiting"], portions: { small: 80, medium: 120, large: 180 }, per100g: { calories: 116, protein: 23, carbs: 0, fat: 2 } },
+  { id: "mussel", name_tr: "Midye (pişmiş)", name_en: "Mussel (cooked)", aliases: ["midye", "mussel"], portions: { small: 50, medium: 100, large: 150 }, per100g: { calories: 172, protein: 24, carbs: 7, fat: 4 } },
+  { id: "squid", name_tr: "Kalamar (pişmiş)", name_en: "Squid (cooked)", aliases: ["kalamar", "squid"], portions: { small: 60, medium: 100, large: 150 }, per100g: { calories: 92, protein: 16, carbs: 3, fat: 1 } },
 ];
 
 export function searchFoods(query: string, locale: "tr" | "en" = "tr"): FoodItem[] {

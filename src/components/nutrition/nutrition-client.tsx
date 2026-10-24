@@ -36,12 +36,10 @@ import { createClient } from "@/lib/supabase/client";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
 import { MEAL_TEMPLATES } from "@/lib/nutrition/templates";
 import {
-  FOODS_DB,
-  foodLabel,
-  macrosForGrams,
-  searchFoods,
-  type FoodItem,
-} from "@/lib/nutrition/foods-db";
+  labelForHit,
+  macrosForHit,
+  type FoodSearchHit,
+} from "@/lib/nutrition/food-search-shared";
 import {
   ACTIVITIES,
   caloriesBurned,
@@ -402,13 +400,13 @@ export function NutritionClient() {
     );
   }
 
-  async function addFoodFromDb(food: FoodItem, grams: number) {
+  async function addFoodFromHit(hit: FoodSearchHit, grams: number) {
     if (grams <= 0) return;
-    const macros = macrosForGrams(food, grams);
+    const macros = macrosForHit(hit, grams);
     const saved = await insertLog(
       {
         meal_template_id: null,
-        label: foodLabel(food, grams, locale),
+        label: labelForHit(hit, grams),
         calories: macros.calories,
         protein: macros.protein,
         carbs: macros.carbs,
@@ -1082,7 +1080,7 @@ export function NutritionClient() {
               operation !== "food-search" &&
               setAddFoodOpen(false)
             }
-            onAddFromList={(food, grams) => void addFoodFromDb(food, grams)}
+            onAddFromSearch={(hit, grams) => void addFoodFromHit(hit, grams)}
             onAddManual={addManualFood}
             savingList={operation === "food-search"}
             savingManual={operation === "manual"}
@@ -1262,7 +1260,7 @@ function AddFoodDialog({
   date,
   locale,
   onClose,
-  onAddFromList,
+  onAddFromSearch,
   onAddManual,
   savingList,
   savingManual,
@@ -1270,41 +1268,62 @@ function AddFoodDialog({
   date: string;
   locale: "tr" | "en";
   onClose: () => void;
-  onAddFromList: (food: FoodItem, grams: number) => void;
+  onAddFromSearch: (hit: FoodSearchHit, grams: number) => void;
   onAddManual: (event: FormEvent<HTMLFormElement>) => void;
   savingList: boolean;
   savingManual: boolean;
 }) {
   const t = useTranslations("nutrition");
   const saving = savingList || savingManual;
-  const [tab, setTab] = useState<"list" | "manual">("list");
   const [query, setQuery] = useState("");
-  const sortedFoods = useMemo(
-    () =>
-      [...FOODS_DB].sort((a, b) => {
-        const an = locale === "tr" ? a.name_tr : a.name_en;
-        const bn = locale === "tr" ? b.name_tr : b.name_en;
-        return an.localeCompare(bn, locale === "tr" ? "tr" : "en");
-      }),
-    [locale],
-  );
-  const filtered = useMemo(() => {
-    const q = query.trim();
-    if (!q) return sortedFoods;
-    const hits = new Set(searchFoods(q, locale).map((f) => f.id));
-    return sortedFoods.filter((f) => hits.has(f.id));
-  }, [query, sortedFoods, locale]);
-  const [foodId, setFoodId] = useState(sortedFoods[0]?.id ?? "");
-  const selected = FOODS_DB.find((f) => f.id === foodId) ?? filtered[0] ?? null;
-  const [grams, setGrams] = useState(selected?.portions.medium ?? 100);
-  const preview = selected ? macrosForGrams(selected, grams) : null;
+  const [debounced, setDebounced] = useState("");
+  const [results, setResults] = useState<FoodSearchHit[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [forceManual, setForceManual] = useState(false);
+  const [selected, setSelected] = useState<FoodSearchHit | null>(null);
+  const [grams, setGrams] = useState(100);
+  const preview = selected ? macrosForHit(selected, grams) : null;
+  const showManual = forceManual || (searched && !loading && debounced.length >= 2 && results.length === 0 && !selected);
 
   useEffect(() => {
-    if (selected && !filtered.some((f) => f.id === selected.id) && filtered[0]) {
-      setFoodId(filtered[0].id);
-      setGrams(filtered[0].portions.medium);
+    const timer = window.setTimeout(() => setDebounced(query.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    if (debounced.length < 2) {
+      setResults([]);
+      setSearched(false);
+      setLoading(false);
+      return;
     }
-  }, [filtered, selected]);
+    let cancelled = false;
+    setLoading(true);
+    setSearched(false);
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/nutrition/foods/search?q=${encodeURIComponent(debounced)}&locale=${locale}`,
+        );
+        const data = (await res.json()) as { items?: FoodSearchHit[] };
+        if (cancelled) return;
+        setResults(data.items ?? []);
+        setSearched(true);
+        if ((data.items ?? []).length > 0) setForceManual(false);
+      } catch {
+        if (!cancelled) {
+          setResults([]);
+          setSearched(true);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [debounced, locale]);
 
   return (
     <motion.div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -1318,121 +1337,144 @@ function AddFoodDialog({
             </div>
             <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/75 transition hover:bg-white hover:text-black" aria-label={t("cancel")}><X className="h-4 w-4" /></button>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-white/10 p-1">
-            <button
-              type="button"
-              onClick={() => setTab("list")}
-              className={`rounded-lg px-3 py-2 text-xs font-bold transition ${tab === "list" ? "bg-white text-black" : "text-white/70 hover:text-white"}`}
-            >
-              {t("fromList")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("manual")}
-              className={`rounded-lg px-3 py-2 text-xs font-bold transition ${tab === "manual" ? "bg-white text-black" : "text-white/70 hover:text-white"}`}
-            >
-              {t("manual")}
-            </button>
+          <div className="relative mt-4">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelected(null);
+                setForceManual(false);
+              }}
+              placeholder={t("searchFoodPlaceholder")}
+              autoFocus
+              className="border-black/10 bg-white pl-10 text-foreground placeholder:text-muted focus:bg-white focus:text-foreground"
+            />
           </div>
         </div>
 
-        {tab === "list" ? (
-          <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("searchFoodPlaceholder")}
-                autoFocus
-                className="bg-white pl-10"
-              />
-            </div>
-            <label className="block text-xs font-bold text-muted">
-              {t("food")}
-              <select
-                value={selected?.id ?? ""}
-                onChange={(e) => {
-                  const food = FOODS_DB.find((f) => f.id === e.target.value);
-                  if (!food) return;
-                  setFoodId(food.id);
-                  setGrams(food.portions.medium);
-                }}
-                className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-black/30"
-              >
-                {filtered.map((food) => (
-                  <option key={food.id} value={food.id}>
-                    {locale === "tr" ? food.name_tr : food.name_en}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {selected && preview && (
-              <>
-                <label className="block text-xs font-bold text-muted">
-                  {t("grams")}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={2000}
-                    value={grams}
-                    onChange={(e) => setGrams(Math.max(1, Number(e.target.value) || 1))}
-                    className="mt-2 bg-white text-lg font-semibold tabular-nums"
-                  />
-                  <span className="mt-1.5 block text-[11px] font-medium normal-case tracking-normal text-muted">{t("gramsHint")}</span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["small", "portionSmall"],
-                      ["medium", "portionMedium"],
-                      ["large", "portionLarge"],
-                    ] as const
-                  ).map(([size, labelKey]) => (
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+          {loading && (
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/15 border-t-black" />
+              {t("searchingFoods")}
+            </p>
+          )}
+
+          {!selected && !showManual && results.length > 0 && (
+            <ul className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+              {results.map((hit) => (
+                <li key={hit.id} className="border-b border-black/[0.06] last:border-b-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelected(hit);
+                      setGrams(hit.portions?.medium ?? 100);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-black/[0.04]"
+                  >
+                    <span className="min-w-0 flex-1 font-semibold leading-5">{hit.label}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted">{hit.per100g.calories} / 100 g</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!loading && searched && results.length === 0 && !showManual && debounced.length >= 2 && (
+            <p className="text-sm text-muted">{t("noFoodResults")}</p>
+          )}
+
+          {selected && preview && (
+            <div className="space-y-3 rounded-2xl border border-black/10 bg-white p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold leading-5">{selected.label}</p>
+                <button type="button" className="text-xs font-bold text-muted hover:text-foreground" onClick={() => setSelected(null)}>
+                  {t("changeFood")}
+                </button>
+              </div>
+              <label className="block text-xs font-bold text-muted">
+                {t("grams")}
+                <Input
+                  type="number"
+                  min={1}
+                  max={2000}
+                  value={grams}
+                  onChange={(e) => setGrams(Math.max(1, Number(e.target.value) || 1))}
+                  className="mt-2 bg-white text-lg font-semibold tabular-nums"
+                />
+                <span className="mt-1.5 block text-[11px] font-medium normal-case tracking-normal text-muted">{t("gramsHint")}</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["small", "portionSmall"],
+                    ["medium", "portionMedium"],
+                    ["large", "portionLarge"],
+                  ] as const
+                ).map(([size, labelKey]) => {
+                  const value = selected.portions?.[size] ?? (size === "small" ? 50 : size === "medium" ? 100 : 150);
+                  return (
                     <button
                       key={size}
                       type="button"
-                      onClick={() => setGrams(selected.portions[size])}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${grams === selected.portions[size] ? "bg-black text-white" : "bg-black/[0.06] text-muted hover:bg-black/10"}`}
+                      onClick={() => setGrams(value)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${grams === value ? "bg-black text-white" : "bg-black/[0.06] text-muted hover:bg-black/10"}`}
                     >
-                      {t(labelKey)} · {selected.portions[size]} g
+                      {t(labelKey)} · {value} g
                     </button>
-                  ))}
-                </div>
-                <p className="rounded-2xl bg-black/[0.045] px-4 py-3 text-sm font-semibold tabular-nums">
-                  {preview.calories} kcal · P {preview.protein} · C {preview.carbs} · F {preview.fat}
-                </p>
-              </>
-            )}
-            <div className="flex flex-col-reverse gap-2 border-t border-black/[0.07] pt-5 sm:flex-row sm:justify-end">
-              <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t("cancel")}</Button>
-              <Button type="button" disabled={saving || !selected} onClick={() => selected && onAddFromList(selected, grams)}>
-                {savingList ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Plus className="h-4 w-4" />}
-                {savingList ? t("saving") : t("addFood")}
-              </Button>
+                  );
+                })}
+              </div>
+              <p className="rounded-2xl bg-black/[0.045] px-4 py-3 text-sm font-semibold tabular-nums">
+                {preview.calories} kcal · P {preview.protein} · C {preview.carbs} · F {preview.fat}
+              </p>
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+                <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t("cancel")}</Button>
+                <Button type="button" disabled={saving} onClick={() => onAddFromSearch(selected, grams)}>
+                  {savingList ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Plus className="h-4 w-4" />}
+                  {savingList ? t("saving") : t("addFood")}
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <form onSubmit={onAddManual} className="space-y-5 overflow-y-auto p-5 sm:p-6">
-            <label className="block text-xs font-bold text-muted">
-              {t("foodName")}
-              <Input name="label" placeholder={t("foodNamePlaceholder")} autoFocus className="mt-2 bg-white" required />
-            </label>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <FoodNumberField name="calories" label="kcal" />
-              <FoodNumberField name="protein" label={`${t("protein")} (g)`} />
-              <FoodNumberField name="carbs" label={`${t("carbs")} (g)`} />
-              <FoodNumberField name="fat" label={`${t("fat")} (g)`} />
-            </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-black/[0.07] pt-5 sm:flex-row sm:justify-end">
-              <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t("cancel")}</Button>
-              <Button type="submit" disabled={saving}>
-                {savingManual ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Plus className="h-4 w-4" />}
-                {savingManual ? t("saving") : t("addFood")}
-              </Button>
-            </div>
-          </form>
-        )}
+          )}
+
+          {showManual && (
+            <form onSubmit={onAddManual} className="space-y-4 rounded-2xl border border-black/10 bg-white p-4">
+              <p className="text-sm font-semibold">{t("addManuallyInstead")}</p>
+              <label className="block text-xs font-bold text-muted">
+                {t("foodName")}
+                <Input name="label" defaultValue={query.trim()} placeholder={t("foodNamePlaceholder")} className="mt-2 bg-white" required />
+              </label>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <FoodNumberField name="calories" label="kcal" />
+                <FoodNumberField name="protein" label={`${t("protein")} (g)`} />
+                <FoodNumberField name="carbs" label={`${t("carbs")} (g)`} />
+                <FoodNumberField name="fat" label={`${t("fat")} (g)`} />
+              </div>
+              <div className="flex flex-col-reverse gap-2 border-t border-black/[0.07] pt-4 sm:flex-row sm:justify-end">
+                <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t("cancel")}</Button>
+                <Button type="submit" disabled={saving}>
+                  {savingManual ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Plus className="h-4 w-4" />}
+                  {savingManual ? t("saving") : t("addFood")}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {!showManual && !selected && (
+            <button
+              type="button"
+              onClick={() => {
+                setForceManual(true);
+                setSelected(null);
+              }}
+              className="text-xs font-bold text-muted underline-offset-2 hover:text-foreground hover:underline"
+            >
+              {t("addManuallyInstead")}
+            </button>
+          )}
+        </div>
       </motion.div>
     </motion.div>
   );
