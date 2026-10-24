@@ -507,7 +507,12 @@ function MetricBarCard({
       <div className="mt-5 h-56">
         {data.length ? (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 2, left: -18, bottom: 0 }} barCategoryGap="28%">
+            <BarChart
+              data={data}
+              margin={{ top: 8, right: 2, left: -18, bottom: 0 }}
+              barCategoryGap="28%"
+              baseValue={minimum}
+            >
               <CartesianGrid vertical={false} stroke="rgba(16,17,19,0.08)" strokeDasharray="4 6" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={24} tick={{ fill: "#71747a", fontSize: 10 }} />
               <YAxis axisLine={false} tickLine={false} domain={[minimum, maximum]} width={46} tick={{ fill: "#71747a", fontSize: 10 }} tickFormatter={(value) => formatNumber(Number(value), locale)} />
