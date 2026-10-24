@@ -455,7 +455,10 @@ export function ProgressClient() {
           />
         </div>
         <p className="mt-2 text-xs text-muted">{t("waistHint")}</p>
-        <Button className="mt-3" onClick={() => void addMetric()}>
+        <Button
+          className="mt-3 bg-[#1f6b4a] text-white hover:bg-[#0d3d2a]"
+          onClick={() => void addMetric()}
+        >
           {t("addMetric")}
         </Button>
       </div>
