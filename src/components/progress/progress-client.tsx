@@ -20,6 +20,7 @@ import { getExercise } from "@/lib/exercises/data";
 import { motion } from "framer-motion";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
 import type { ActivityLevel, Goal, Sex } from "@/lib/types";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Metric = {
   id: string;
@@ -27,6 +28,7 @@ type Metric = {
   weight_kg: number | null;
   height_cm: number | null;
   waist_cm: number | null;
+  notes: string | null;
 };
 
 type PR = {
@@ -37,25 +39,56 @@ type PR = {
   achieved_at: string;
 };
 
-function movingAverage(
-  points: { date: string; weight: number | null }[],
-  window = 7,
-) {
-  return points.map((_, i) => {
-    const slice = points.slice(Math.max(0, i - window + 1), i + 1);
-    const vals = slice
-      .map((p) => p.weight)
-      .filter((w): w is number => w != null);
-    if (!vals.length) return null;
-    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
-  });
-}
+type SessionRow = {
+  id: string;
+  title: string;
+  started_at: string;
+  finished_at: string | null;
+};
 
-function weekKey(date: string) {
-  const d = new Date(`${date}T12:00:00`);
+function startOfWeek(date: Date) {
+  const d = new Date(date);
+  d.setHours(12, 0, 0, 0);
   const day = d.getDay() || 7;
   d.setDate(d.getDate() - day + 1);
-  return d.toISOString().slice(0, 10);
+  return d;
+}
+
+function addDays(date: Date, n: number) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+function toISODate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function formatDay(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "short",
+  }).format(new Date(`${iso}T12:00:00`));
+}
+
+function formatFull(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${iso}T12:00:00`));
+}
+
+function avg(nums: number[]) {
+  if (!nums.length) return null;
+  return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
+}
+
+function deltaLabel(curr: number | null, prev: number | null) {
+  if (curr == null || prev == null) return null;
+  const d = Math.round((curr - prev) * 10) / 10;
+  if (d === 0) return "0";
+  return d > 0 ? `+${d}` : `${d}`;
 }
 
 export function ProgressClient() {
@@ -63,7 +96,9 @@ export function ProgressClient() {
   const locale = useLocale() as "tr" | "en";
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [prs, setPrs] = useState<PR[]>([]);
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [adherence, setAdherence] = useState({ hit: 0, total: 0 });
+  const [weekOffset, setWeekOffset] = useState(0);
   const [weight, setWeight] = useState("");
   const [waist, setWaist] = useState("");
   const [height, setHeight] = useState("");
@@ -75,36 +110,53 @@ export function ProgressClient() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    const [{ data: m }, { data: p }, { data: targets }, { data: logs }] =
-      await Promise.all([
-        supabase
-          .from("body_metrics")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("recorded_at", { ascending: true })
-          .limit(60),
-        supabase
-          .from("personal_records")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("achieved_at", { ascending: false })
-          .limit(20),
-        supabase
-          .from("nutrition_targets")
-          .select("calories")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        supabase
-          .from("nutrition_logs")
-          .select("logged_on, calories")
-          .eq("user_id", user.id)
-          .gte(
-            "logged_on",
-            new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
-          ),
-      ]);
+
+    const since = toISODate(addDays(new Date(), -120));
+
+    const [
+      { data: m },
+      { data: p },
+      { data: targets },
+      { data: logs },
+      { data: sess },
+    ] = await Promise.all([
+      supabase
+        .from("body_metrics")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("recorded_at", { ascending: true })
+        .limit(120),
+      supabase
+        .from("personal_records")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("achieved_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("nutrition_targets")
+        .select("calories")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("nutrition_logs")
+        .select("logged_on, calories")
+        .eq("user_id", user.id)
+        .gte(
+          "logged_on",
+          new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
+        ),
+      supabase
+        .from("workout_sessions")
+        .select("id, title, started_at, finished_at")
+        .eq("user_id", user.id)
+        .gte("started_at", `${since}T00:00:00`)
+        .order("started_at", { ascending: true })
+        .limit(80),
+    ]);
+
     setMetrics((m as Metric[]) ?? []);
     setPrs((p as PR[]) ?? []);
+    setSessions((sess as SessionRow[]) ?? []);
 
     const calTarget = targets?.calories ?? 2200;
     const byDay = new Map<string, number>();
@@ -125,41 +177,86 @@ export function ProgressClient() {
     void load();
   }, []);
 
-  const chartData = useMemo(() => {
-    const base = metrics.map((m) => ({
-      date: m.recorded_at.slice(5),
-      weight: m.weight_kg,
-      waist: m.waist_cm,
-    }));
-    const trend = movingAverage(base);
-    return base.map((row, i) => ({
-      ...row,
-      trend: trend[i],
-    }));
-  }, [metrics]);
+  const weekStart = useMemo(
+    () => addDays(startOfWeek(new Date()), weekOffset * 7),
+    [weekOffset],
+  );
+  const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
+  const weekStartIso = toISODate(weekStart);
+  const weekEndIso = toISODate(weekEnd);
 
-  const weeklyData = useMemo(() => {
+  const weeklyRows = useMemo(() => {
     const groups = new Map<string, Metric[]>();
     for (const metric of metrics) {
-      const key = weekKey(metric.recorded_at);
+      const key = toISODate(startOfWeek(new Date(`${metric.recorded_at}T12:00:00`)));
       groups.set(key, [...(groups.get(key) ?? []), metric]);
     }
-    return [...groups.entries()].map(([week, rows]) => {
-      const values = (key: "weight_kg" | "waist_cm") =>
-        rows.map((row) => row[key]).filter((v): v is number => v != null);
-      const avg = (values: number[]) =>
-        values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
-      const end = new Date(`${week}T12:00:00`);
-      end.setDate(end.getDate() + 6);
-      return {
-        week,
-        label: `${new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(new Date(`${week}T12:00:00`))} – ${new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(end)}`,
-        weight: avg(values("weight_kg")),
-        waist: avg(values("waist_cm")),
-        count: rows.length,
-      };
-    }).sort((a, b) => a.week.localeCompare(b.week));
-  }, [metrics, locale]);
+
+    const sessionCounts = new Map<string, number>();
+    for (const s of sessions) {
+      const key = toISODate(startOfWeek(new Date(s.started_at)));
+      sessionCounts.set(key, (sessionCounts.get(key) ?? 0) + 1);
+    }
+
+    return [...groups.keys()]
+      .concat([...sessionCounts.keys()])
+      .filter((v, i, arr) => arr.indexOf(v) === i)
+      .sort()
+      .map((week) => {
+        const rows = groups.get(week) ?? [];
+        const weights = rows
+          .map((r) => r.weight_kg)
+          .filter((v): v is number => v != null);
+        const waists = rows
+          .map((r) => r.waist_cm)
+          .filter((v): v is number => v != null);
+        const end = addDays(new Date(`${week}T12:00:00`), 6);
+        return {
+          week,
+          label: `${formatDay(week, locale)} – ${formatDay(toISODate(end), locale)}`,
+          weight: avg(weights),
+          waist: avg(waists),
+          entries: rows.length,
+          workouts: sessionCounts.get(week) ?? 0,
+        };
+      });
+  }, [metrics, sessions, locale]);
+
+  const chartData = useMemo(
+    () =>
+      weeklyRows.map((row) => ({
+        week: row.week,
+        label: row.label,
+        weight: row.weight,
+        waist: row.waist,
+        workouts: row.workouts,
+      })),
+    [weeklyRows],
+  );
+
+  const weekMetrics = useMemo(
+    () =>
+      metrics.filter(
+        (m) => m.recorded_at >= weekStartIso && m.recorded_at <= weekEndIso,
+      ),
+    [metrics, weekStartIso, weekEndIso],
+  );
+
+  const weekSessions = useMemo(
+    () =>
+      sessions.filter((s) => {
+        const d = s.started_at.slice(0, 10);
+        return d >= weekStartIso && d <= weekEndIso;
+      }),
+    [sessions, weekStartIso, weekEndIso],
+  );
+
+  const thisWeek = weeklyRows.find((r) => r.week === weekStartIso);
+  const prevWeek = weeklyRows.find(
+    (r) => r.week === toISODate(addDays(weekStart, -7)),
+  );
+  const weightDelta = deltaLabel(thisWeek?.weight ?? null, prevWeek?.weight ?? null);
+  const waistDelta = deltaLabel(thisWeek?.waist ?? null, prevWeek?.waist ?? null);
 
   async function maybeRecalcTargets(newWeightKg: number) {
     const supabase = createClient();
@@ -204,7 +301,6 @@ export function ProgressClient() {
     if (!older.length) return;
     const olderAvg = older.reduce((a, b) => a + b, 0) / older.length;
     const changePct = Math.abs((latestAvg - olderAvg) / olderAvg) * 100;
-
     if (changePct < 1.5) return;
 
     const plan = targetsFromProfile(
@@ -270,7 +366,55 @@ export function ProgressClient() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <h1 className="font-display text-4xl text-accent-strong">{t("title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-4xl text-accent-strong">{t("title")}</h1>
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-white/70 px-2 py-1">
+          <button
+            type="button"
+            className="rounded-lg p-2 hover:bg-black/5"
+            onClick={() => setWeekOffset((v) => v - 1)}
+            aria-label="prev"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div className="min-w-[160px] text-center text-sm font-semibold">
+            {formatDay(weekStartIso, locale)} – {formatDay(weekEndIso, locale)}
+          </div>
+          <button
+            type="button"
+            className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-40"
+            onClick={() => setWeekOffset((v) => Math.min(0, v + 1))}
+            disabled={weekOffset >= 0}
+            aria-label="next"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label={t("weight")}
+          value={thisWeek?.weight != null ? `${thisWeek.weight} kg` : "—"}
+          delta={weightDelta}
+        />
+        <StatCard
+          label={t("waist")}
+          value={thisWeek?.waist != null ? `${thisWeek.waist} cm` : "—"}
+          delta={waistDelta}
+        />
+        <StatCard
+          label={locale === "tr" ? "Antrenman" : "Workouts"}
+          value={String(weekSessions.length)}
+        />
+        <StatCard
+          label={t("adherence")}
+          value={t("adherenceDays", {
+            hit: adherence.hit,
+            total: Math.min(7, adherence.total),
+          })}
+        />
+      </div>
 
       <div className="glass rounded-2xl p-4">
         <div className="grid gap-2 sm:grid-cols-4">
@@ -298,92 +442,143 @@ export function ProgressClient() {
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
-        <p className="mt-2 text-xs text-muted">{t("waistHint")}</p>
         <Button className="mt-3" onClick={() => void addMetric()}>
           {t("addMetric")}
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="glass rounded-2xl p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {t("adherence")}
-          </p>
-          <p className="mt-2 font-display text-3xl text-accent">
-            {t("adherenceDays", {
-              hit: adherence.hit,
-              total: Math.min(7, adherence.total),
-            })}
-          </p>
-          <p className="mt-1 text-xs text-muted">{t("adherenceHint")}</p>
+      <div className="glass rounded-2xl p-4">
+        <h2 className="font-display text-2xl">
+          {locale === "tr" ? "Haftalık trend" : "Weekly trend"}
+        </h2>
+        <div className="mt-3 h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,26,20,0.08)" />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11 }}
+                interval="preserveStartEnd"
+              />
+              <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
+              <Tooltip
+                labelFormatter={(_, payload) =>
+                  (payload?.[0]?.payload?.label as string) ?? ""
+                }
+              />
+              <Legend />
+              <Line
+                type="monotone"
+                dataKey="weight"
+                stroke="#1f6b4a"
+                strokeWidth={2.5}
+                dot={{ r: 4 }}
+                connectNulls
+                name={`${t("weight")} (kg)`}
+                animationDuration={650}
+              />
+              <Line
+                type="monotone"
+                dataKey="waist"
+                stroke="#e8a317"
+                strokeWidth={2}
+                dot={{ r: 3 }}
+                connectNulls
+                name={`${t("waist")} (cm)`}
+                animationDuration={650}
+              />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-      </div>
-
-      <div className="glass h-80 rounded-2xl p-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,26,20,0.08)" />
-            <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
-            <Tooltip />
-            <Legend />
-            <Line
-              type="monotone"
-              dataKey="weight"
-              stroke="#1f6b4a"
-              strokeWidth={2}
-              dot={false}
-              name={t("weight")}
-              animationDuration={700}
-              opacity={0.45}
-            />
-            <Line
-              type="monotone"
-              dataKey="trend"
-              stroke="#1f6b4a"
-              strokeWidth={2.5}
-              dot={false}
-              name={t("trend")}
-              animationDuration={700}
-            />
-            <Line
-              type="monotone"
-              dataKey="waist"
-              stroke="#e8a317"
-              strokeWidth={2}
-              dot={false}
-              name={t("waist")}
-              animationDuration={700}
-            />
-          </LineChart>
-        </ResponsiveContainer>
       </div>
 
       <section className="glass rounded-2xl p-4">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl">{locale === "tr" ? "Haftalık özet" : "Weekly summary"}</h2>
-            <p className="text-xs text-muted">{locale === "tr" ? "Trendler haftalık ortalamalarla yumuşatılır." : "Trends are smoothed using weekly averages."}</p>
-          </div>
-          <span className="text-xs text-muted">{weeklyData.length} {locale === "tr" ? "hafta" : "weeks"}</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted">
+        <h2 className="font-display text-2xl">
+          {locale === "tr" ? "Haftalık tablo" : "Weekly table"}
+        </h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-2 py-2">{locale === "tr" ? "Hafta" : "Week"}</th>
-                <th className="px-2 py-2">{t("weight")} (kg)</th>
-                <th className="px-2 py-2">{t("waist")} (cm)</th>
-                <th className="px-2 py-2">{locale === "tr" ? "Kayıt" : "Entries"}</th>
+                <th className="px-2 py-2">{locale === "tr" ? "Tarih" : "Dates"}</th>
+                <th className="px-2 py-2">{t("weight")}</th>
+                <th className="px-2 py-2">{t("waist")}</th>
+                <th className="px-2 py-2">{locale === "tr" ? "Antrenman" : "Workouts"}</th>
+                <th className="px-2 py-2">{locale === "tr" ? "Ölçüm" : "Logs"}</th>
               </tr>
             </thead>
             <tbody>
-              {weeklyData.slice(-12).reverse().map((row) => (
-                <tr key={row.week} className="border-b border-border/60 last:border-0">
-                  <td className="px-2 py-3 font-medium">{row.label}</td>
-                  <td className="px-2 py-3">{row.weight ?? "—"}</td>
-                  <td className="px-2 py-3">{row.waist ?? "—"}</td>
-                  <td className="px-2 py-3 text-muted">{row.count}</td>
+              {weeklyRows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-2 py-6 text-muted">
+                    —
+                  </td>
+                </tr>
+              )}
+              {[...weeklyRows].reverse().slice(0, 12).map((row, i, arr) => {
+                const older = arr[i + 1];
+                const wDelta = deltaLabel(row.weight, older?.weight ?? null);
+                const waistD = deltaLabel(row.waist, older?.waist ?? null);
+                return (
+                  <tr
+                    key={row.week}
+                    className={`border-b border-border/60 last:border-0 ${
+                      row.week === weekStartIso ? "bg-accent/5" : ""
+                    }`}
+                  >
+                    <td className="px-2 py-3 font-medium">{row.label}</td>
+                    <td className="px-2 py-3">
+                      {row.weight ?? "—"}
+                      {wDelta ? (
+                        <span className="ml-2 text-xs text-muted">{wDelta}</span>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-3">
+                      {row.waist ?? "—"}
+                      {waistD ? (
+                        <span className="ml-2 text-xs text-muted">{waistD}</span>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-3">{row.workouts}</td>
+                    <td className="px-2 py-3 text-muted">{row.entries}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="glass rounded-2xl p-4">
+        <h2 className="font-display text-2xl">
+          {locale === "tr" ? "Bu haftanın kayıtları" : "This week’s logs"}
+        </h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase text-muted">
+              <tr>
+                <th className="px-2 py-2">{locale === "tr" ? "Tarih" : "Date"}</th>
+                <th className="px-2 py-2">{t("weight")}</th>
+                <th className="px-2 py-2">{t("waist")}</th>
+                <th className="px-2 py-2">{t("notes")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weekMetrics.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-2 py-6 text-muted">
+                    —
+                  </td>
+                </tr>
+              )}
+              {[...weekMetrics].reverse().map((m) => (
+                <tr key={m.id} className="border-b border-border/60 last:border-0">
+                  <td className="px-2 py-3 font-medium">
+                    {formatFull(m.recorded_at, locale)}
+                  </td>
+                  <td className="px-2 py-3">{m.weight_kg ?? "—"}</td>
+                  <td className="px-2 py-3">{m.waist_cm ?? "—"}</td>
+                  <td className="px-2 py-3 text-muted">{m.notes || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -407,7 +602,12 @@ export function ProgressClient() {
                 key={pr.id}
                 className="flex items-center justify-between rounded-xl border border-border bg-white/60 px-3 py-3 text-sm"
               >
-                <span className="font-semibold">{name}</span>
+                <div>
+                  <p className="font-semibold">{name}</p>
+                  <p className="text-xs text-muted">
+                    {formatFull(pr.achieved_at.slice(0, 10), locale)}
+                  </p>
+                </div>
                 <span>
                   {pr.weight_kg} kg × {pr.reps}
                 </span>
@@ -417,5 +617,25 @@ export function ProgressClient() {
         </div>
       </section>
     </motion.div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  delta,
+}: {
+  label: string;
+  value: string;
+  delta?: string | null;
+}) {
+  return (
+    <div className="glass rounded-2xl p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        {label}
+      </p>
+      <p className="mt-2 font-display text-3xl text-accent-strong">{value}</p>
+      {delta ? <p className="mt-1 text-xs text-muted">{delta}</p> : null}
+    </div>
   );
 }

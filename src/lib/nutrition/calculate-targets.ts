@@ -78,8 +78,9 @@ export function resolveActivityMultiplier(
  * body weight, goal, training load and lean mass do not justify pretending
  * that one exact gram value is measured fact.
  */
+/** ISSN / ACSM-aligned range for active adults (g/kg/day). */
 const PROTEIN_MIN_PER_KG = 1.4;
-const PROTEIN_MAX_PER_KG = 2.0;
+const PROTEIN_MAX_PER_KG = 2.2;
 
 function fatPercent(goal: Goal): number {
   switch (goal) {

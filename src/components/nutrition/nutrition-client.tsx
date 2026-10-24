@@ -396,8 +396,8 @@ export function NutritionClient() {
         </form>
         <p className="mt-3 text-xs leading-5 text-muted">
           {locale === "tr"
-            ? "Kalori ve makrolar kişisel ölçüm değil, BMR × aktivite üzerinden tahmindir. Protein tek bir zorunlu sayı değildir: aktif yetişkinler için yaklaşık 1,4–2,0 g/kg/gün aralığı gösterilir. Böbrek hastalığı, gebelik veya özel tıbbi durumlarda diyetisyen/hekime danışın."
-            : "Calories and macros are estimates based on BMR × activity, not direct measurements. Protein is not one mandatory number: an approximate 1.4–2.0 g/kg/day range is shown for active adults. Consult a clinician or dietitian for kidney disease, pregnancy, or other medical conditions."}
+            ? "Kalori: Mifflin–St Jeor BMR × aktivite (tahmini). Protein: aktif yetişkinler için ~1,4–2,2 g/kg/gün aralığı (ISSN/ACSM)."
+            : "Calories: Mifflin–St Jeor BMR × activity (estimate). Protein: ~1.4–2.2 g/kg/day range for active adults (ISSN/ACSM)."}
         </p>
         <p className="mt-2 text-[11px] text-muted">
           {locale === "tr"
