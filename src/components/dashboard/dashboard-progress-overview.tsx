@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import {
   Bar,
   BarChart,
@@ -116,6 +117,7 @@ export function DashboardProgressOverview({
   const t = useTranslations("dashboard");
   const goalT = useTranslations("onboarding.goals");
   const locale = useLocale();
+  const router = useRouter();
   const [rows, setRows] = useState(() => normalizeMetrics(metrics));
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -158,15 +160,19 @@ export function DashboardProgressOverview({
       ? Math.round(Math.abs(latestWeight - targetWeightKg) * 10) / 10
       : null;
 
-  function openMeasurement(date = today) {
+  function formForDate(date: string) {
     const existing = rows.find((row) => row.recorded_at === date);
-    setForm({
+    return {
       date,
       weight: existing?.weight_kg?.toString() ?? "",
       waist: existing?.waist_cm?.toString() ?? "",
       height: existing?.height_cm?.toString() ?? "",
       notes: existing?.notes ?? "",
-    });
+    };
+  }
+
+  function openMeasurement(date = today) {
+    setForm(formForDate(date));
     setDialogOpen(true);
   }
 
@@ -230,6 +236,7 @@ export function DashboardProgressOverview({
         ]),
       );
       setDialogOpen(false);
+      router.refresh();
       toast.success(t("measurementSaved"));
     } catch (error) {
       console.error(error);
@@ -418,6 +425,7 @@ export function DashboardProgressOverview({
           <MeasurementDialog
             form={form}
             setForm={setForm}
+            onDateChange={(date) => setForm(formForDate(date))}
             onClose={() => !saving && setDialogOpen(false)}
             onSubmit={saveMeasurement}
             saving={saving}
@@ -572,6 +580,7 @@ function EmptyMeasurements({ onAdd }: { onAdd: () => void }) {
 function MeasurementDialog({
   form,
   setForm,
+  onDateChange,
   onClose,
   onSubmit,
   saving,
@@ -579,6 +588,7 @@ function MeasurementDialog({
 }: {
   form: { date: string; weight: string; waist: string; height: string; notes: string };
   setForm: React.Dispatch<React.SetStateAction<{ date: string; weight: string; waist: string; height: string; notes: string }>>;
+  onDateChange: (date: string) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   saving: boolean;
@@ -620,7 +630,14 @@ function MeasurementDialog({
         <form onSubmit={onSubmit} className="space-y-5 p-5 sm:p-6">
           <label className="block text-xs font-bold text-muted">
             {t("date")}
-            <Input type="date" value={form.date} max={today} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} required className="mt-2" />
+            <Input
+              type="date"
+              value={form.date}
+              max={today}
+              onChange={(event) => onDateChange(event.target.value)}
+              required
+              className="mt-2"
+            />
           </label>
           <div className="grid gap-3 sm:grid-cols-3">
             <MeasurementField label={t("weight")} unit="kg" value={form.weight} onChange={(value) => setForm((current) => ({ ...current, weight: value }))} />
