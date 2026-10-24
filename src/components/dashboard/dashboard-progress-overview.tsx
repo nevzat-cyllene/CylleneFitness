@@ -125,7 +125,6 @@ export function DashboardProgressOverview({
     date: localDateISO(),
     weight: "",
     waist: "",
-    height: "",
     notes: "",
   });
 
@@ -166,7 +165,6 @@ export function DashboardProgressOverview({
       date,
       weight: existing?.weight_kg?.toString() ?? "",
       waist: existing?.waist_cm?.toString() ?? "",
-      height: existing?.height_cm?.toString() ?? "",
       notes: existing?.notes ?? "",
     };
   }
@@ -180,9 +178,8 @@ export function DashboardProgressOverview({
     event.preventDefault();
     const weight = parseOptionalNumber(form.weight);
     const waist = parseOptionalNumber(form.waist);
-    const height = parseOptionalNumber(form.height);
 
-    if (weight == null && waist == null && height == null) {
+    if (weight == null && waist == null) {
       toast.error(t("measurementRequired"));
       return;
     }
@@ -210,7 +207,7 @@ export function DashboardProgressOverview({
         recorded_at: form.date,
         weight_kg: weight ?? existing?.weight_kg ?? null,
         waist_cm: waist ?? existing?.waist_cm ?? null,
-        height_cm: height ?? existing?.height_cm ?? null,
+        height_cm: existing?.height_cm ?? null,
         notes: form.notes.trim() || existing?.notes || null,
       };
 
@@ -587,8 +584,8 @@ function MeasurementDialog({
   saving,
   today,
 }: {
-  form: { date: string; weight: string; waist: string; height: string; notes: string };
-  setForm: React.Dispatch<React.SetStateAction<{ date: string; weight: string; waist: string; height: string; notes: string }>>;
+  form: { date: string; weight: string; waist: string; notes: string };
+  setForm: React.Dispatch<React.SetStateAction<{ date: string; weight: string; waist: string; notes: string }>>;
   onDateChange: (date: string) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -640,10 +637,9 @@ function MeasurementDialog({
               className="mt-2"
             />
           </label>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <MeasurementField label={t("weight")} unit="kg" value={form.weight} onChange={(value) => setForm((current) => ({ ...current, weight: value }))} />
             <MeasurementField label={t("waist")} unit="cm" value={form.waist} onChange={(value) => setForm((current) => ({ ...current, waist: value }))} />
-            <MeasurementField label={t("height")} unit="cm" value={form.height} onChange={(value) => setForm((current) => ({ ...current, height: value }))} />
           </div>
           <label className="block text-xs font-bold text-muted">
             {t("notes")}
