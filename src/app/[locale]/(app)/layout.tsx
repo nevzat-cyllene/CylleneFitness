@@ -15,7 +15,7 @@ export default async function AppLayout({
     <div className="flex min-h-screen">
       <AppNav />
       <div className="flex-1 pb-24 lg:pb-0">
-        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">{children}</div>
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-7 sm:py-7 lg:px-9">{children}</div>
       </div>
     </div>
   );

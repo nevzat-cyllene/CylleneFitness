@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { Outfit, Fraunces } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 
 const sans = Outfit({
   variable: "--font-sans",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const display = Fraunces({
-  variable: "--font-display",
   subsets: ["latin", "latin-ext"],
   display: "swap",
 });
@@ -28,7 +22,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="tr" className={`${sans.variable} ${display.variable} h-full`}>
+    <html
+      lang="tr"
+      className={`${sans.variable} h-full`}
+      data-scroll-behavior="smooth"
+    >
       <body className="min-h-full antialiased">{children}</body>
     </html>
   );

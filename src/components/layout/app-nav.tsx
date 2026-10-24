@@ -27,9 +27,12 @@ export function AppNav() {
 
   return (
     <>
-      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:gap-2 lg:border-r lg:border-border lg:bg-white/50 lg:p-4 lg:backdrop-blur">
-        <Link href="/dashboard" className="mb-4 px-2 font-display text-2xl text-accent-strong">
-          CylleneFitness
+      <aside className="titanium-dark sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-1.5 border-y-0 border-l-0 p-4 lg:flex">
+        <Link href="/dashboard" className="mb-6 flex items-center gap-3 px-2 py-2 text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white text-sm font-black text-black shadow-[0_8px_22px_rgba(255,255,255,0.12)]">
+            C
+          </span>
+          <span className="font-display text-xl tracking-[-0.04em]">CylleneFitness</span>
         </Link>
         {items.map(({ href, key, icon: Icon }) => {
           const active = pathname.startsWith(href);
@@ -39,21 +42,22 @@ export function AppNav() {
               href={href}
               prefetch
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                "group relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200",
                 active
-                  ? "bg-accent text-white shadow-md shadow-[var(--glow)]"
-                  : "text-muted hover:bg-black/5 hover:text-foreground",
+                  ? "bg-white text-black shadow-[0_12px_30px_rgba(0,0,0,0.28)]"
+                  : "text-white/58 hover:bg-white/[0.075] hover:text-white",
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className={cn("h-4 w-4 transition-transform", active ? "text-black" : "group-hover:scale-110")} />
               {t(key)}
+              {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#2878ff]" />}
             </Link>
           );
         })}
       </aside>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/90 px-2 py-2 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
+      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#0c0d0f]/92 p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.32)] backdrop-blur-2xl lg:hidden">
+        <div className="flex items-stretch justify-between gap-1">
           {items.map(({ href, key, icon: Icon }) => {
             const active = pathname.startsWith(href);
             return (
@@ -62,11 +66,11 @@ export function AppNav() {
                 href={href}
                 prefetch
                 className={cn(
-                  "flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-semibold",
-                  active ? "text-accent" : "text-muted",
+                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[9px] font-semibold transition",
+                  active ? "bg-white text-black" : "text-white/55 hover:text-white",
                 )}
               >
-                <Icon className={cn("h-5 w-5", active && "scale-110")} />
+                <Icon className={cn("h-5 w-5 transition-transform", active && "scale-105")} />
                 {t(key)}
               </Link>
             );

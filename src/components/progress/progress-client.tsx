@@ -81,7 +81,7 @@ function insightSubtitle(
 
 function kpiClass(delta: number | null) {
   if (delta == null) return "text-muted";
-  if (delta < 0) return "text-[#1f6b4a]";
+  if (delta < 0) return "text-[var(--success)]";
   if (delta > 0) return "text-[#b45309]";
   return "text-muted";
 }
@@ -125,7 +125,8 @@ export function ProgressClient() {
   }
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const weekly = useMemo(() => buildWeeklyAverages(metrics), [metrics]);
@@ -455,10 +456,7 @@ export function ProgressClient() {
           />
         </div>
         <p className="mt-2 text-xs text-muted">{t("waistHint")}</p>
-        <Button
-          className="mt-3 bg-[#1f6b4a] text-white hover:bg-[#0d3d2a]"
-          onClick={() => void addMetric()}
-        >
+        <Button className="mt-3" onClick={() => void addMetric()}>
           {t("addMetric")}
         </Button>
       </div>

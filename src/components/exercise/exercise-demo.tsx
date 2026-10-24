@@ -53,7 +53,7 @@ export function ExerciseDemo({
           {muscles.map((m) => (
             <span
               key={m}
-              className="rounded-md bg-[#1f6b4a]/12 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#0d3d2a]"
+              className="rounded-md bg-black/[0.065] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground"
             >
               {m.replace("_", " ")}
             </span>

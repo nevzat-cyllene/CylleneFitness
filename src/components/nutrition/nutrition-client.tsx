@@ -1,21 +1,44 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
-import { createClient } from "@/lib/supabase/client";
-import { MEAL_TEMPLATES } from "@/lib/nutrition/templates";
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Droplets,
+  Flame,
+  Info,
+  Plus,
+  Scale,
+  Settings2,
+  Sparkles,
+  Target,
+  Trash2,
+  Utensils,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { motion } from "framer-motion";
+import { createClient } from "@/lib/supabase/client";
 import { targetsFromProfile } from "@/lib/nutrition/recalc-from-profile";
+import { MEAL_TEMPLATES } from "@/lib/nutrition/templates";
 import type { ActivityLevel, Goal, NutritionSource, Sex } from "@/lib/types";
 
 type Targets = {
   calories: number;
   protein: number;
-  protein_min?: number;
-  protein_max?: number;
+  protein_min: number | null;
+  protein_max: number | null;
   carbs: number;
   fat: number;
   water_ml: number;
@@ -24,7 +47,7 @@ type Targets = {
   tdee?: number | null;
 };
 
-type Log = {
+type NutritionLog = {
   id: string;
   label: string | null;
   calories: number;
@@ -32,379 +55,808 @@ type Log = {
   carbs: number;
   fat: number;
   meal_template_id: string | null;
+  created_at: string;
 };
+
+type ProfileContext = {
+  targetWeight: number | null;
+  currentWeight: number | null;
+};
+
+const DEFAULT_TARGETS: Targets = {
+  calories: 2200,
+  protein: 160,
+  protein_min: 140,
+  protein_max: 200,
+  carbs: 220,
+  fat: 70,
+  water_ml: 3000,
+  source: "calculated",
+};
+
+function localDateISO(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function localeTag(locale: string) {
+  return locale === "tr" ? "tr-TR" : "en-US";
+}
+
+function formatNumber(value: number, locale: string, digits = 0) {
+  return value.toLocaleString(localeTag(locale), {
+    maximumFractionDigits: digits,
+  });
+}
+
+function formatLongDate(date: string, locale: string) {
+  return new Intl.DateTimeFormat(localeTag(locale), {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  }).format(new Date(`${date}T12:00:00`));
+}
+
+function readPositiveNumber(value: FormDataEntryValue | null) {
+  const parsed = Number(String(value ?? "").replace(",", "."));
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : null;
+}
 
 export function NutritionClient() {
   const t = useTranslations("nutrition");
-  const tc = useTranslations("cta");
   const locale = useLocale() as "tr" | "en";
+  const supabase = useMemo(() => createClient(), []);
+  const requestId = useRef(0);
+  const today = localDateISO();
+  const [selectedDate, setSelectedDate] = useState(today);
   const [targets, setTargets] = useState<Targets | null>(null);
-  const [logs, setLogs] = useState<Log[]>([]);
+  const [logs, setLogs] = useState<NutritionLog[]>([]);
   const [water, setWater] = useState(0);
-  const today = new Date().toISOString().slice(0, 10);
+  const [profileContext, setProfileContext] = useState<ProfileContext>({
+    targetWeight: null,
+    currentWeight: null,
+  });
+  const [loading, setLoading] = useState(true);
+  const [operation, setOperation] = useState<string | null>(null);
+  const [entryOpen, setEntryOpen] = useState(false);
 
   const totals = useMemo(
     () =>
       logs.reduce(
-        (acc, l) => ({
-          calories: acc.calories + l.calories,
-          protein: acc.protein + l.protein,
-          carbs: acc.carbs + l.carbs,
-          fat: acc.fat + l.fat,
+        (total, log) => ({
+          calories: total.calories + log.calories,
+          protein: total.protein + log.protein,
+          carbs: total.carbs + log.carbs,
+          fat: total.fat + log.fat,
         }),
         { calories: 0, protein: 0, carbs: 0, fat: 0 },
       ),
     [logs],
   );
 
-  async function load() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
+  const loadDay = useCallback(async () => {
+    const activeRequest = ++requestId.current;
+    setLoading(true);
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError || !user) throw userError ?? new Error("Missing user");
 
-    const [{ data: tg }, { data: lg }, { data: wl }] = await Promise.all([
-      supabase
-        .from("nutrition_targets")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("nutrition_logs")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("logged_on", today)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("water_logs")
-        .select("amount_ml")
-        .eq("user_id", user.id)
-        .eq("logged_on", today),
-    ]);
+      const [targetResult, logResult, waterResult, profileResult, metricResult] =
+        await Promise.all([
+          supabase
+            .from("nutrition_targets")
+            .select("calories, protein, protein_min, protein_max, carbs, fat, water_ml, source, bmr, tdee")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+          supabase
+            .from("nutrition_logs")
+            .select("id, label, calories, protein, carbs, fat, meal_template_id, created_at")
+            .eq("user_id", user.id)
+            .eq("logged_on", selectedDate)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("water_logs")
+            .select("amount_ml")
+            .eq("user_id", user.id)
+            .eq("logged_on", selectedDate),
+          supabase
+            .from("profiles")
+            .select("target_weight_kg")
+            .eq("id", user.id)
+            .maybeSingle(),
+          supabase
+            .from("body_metrics")
+            .select("weight_kg")
+            .eq("user_id", user.id)
+            .not("weight_kg", "is", null)
+            .order("recorded_at", { ascending: false })
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
 
-    if (!tg) {
-      await supabase.from("nutrition_targets").upsert({ user_id: user.id });
-      setTargets({
-        calories: 2200,
-        protein: 160,
-        protein_min: 140,
-        protein_max: 200,
-        carbs: 220,
-        fat: 70,
-        water_ml: 3000,
-        source: "calculated",
+      const firstError =
+        targetResult.error ??
+        logResult.error ??
+        waterResult.error ??
+        profileResult.error ??
+        metricResult.error;
+      if (firstError) throw firstError;
+      if (activeRequest !== requestId.current) return;
+
+      if (targetResult.data) {
+        setTargets(targetResult.data as Targets);
+      } else {
+        const { data: created, error } = await supabase
+          .from("nutrition_targets")
+          .upsert({ user_id: user.id })
+          .select("calories, protein, protein_min, protein_max, carbs, fat, water_ml, source, bmr, tdee")
+          .single();
+        if (error) throw error;
+        setTargets((created as Targets | null) ?? DEFAULT_TARGETS);
+      }
+
+      setLogs((logResult.data as NutritionLog[]) ?? []);
+      setWater(
+        (waterResult.data ?? []).reduce(
+          (sum, item) => sum + (item.amount_ml ?? 0),
+          0,
+        ),
+      );
+      setProfileContext({
+        targetWeight: profileResult.data?.target_weight_kg ?? null,
+        currentWeight: metricResult.data?.weight_kg ?? null,
       });
-    } else setTargets(tg as Targets);
-
-    setLogs((lg as Log[]) ?? []);
-    setWater((wl ?? []).reduce((a, b) => a + (b.amount_ml ?? 0), 0));
-  }
+    } catch (error) {
+      console.error(error);
+      if (activeRequest === requestId.current) toast.error(t("loadError"));
+    } finally {
+      if (activeRequest === requestId.current) setLoading(false);
+    }
+  }, [selectedDate, supabase, t]);
 
   useEffect(() => {
-    void load();
-  }, []);
+    const timer = window.setTimeout(() => void loadDay(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadDay]);
 
-  async function addTemplate(id: string) {
-    const meal = MEAL_TEMPLATES.find((m) => m.id === id);
-    if (!meal) return;
-    const supabase = createClient();
+  async function userId() {
     const {
       data: { user },
+      error,
     } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("nutrition_logs").insert({
-      user_id: user.id,
-      logged_on: today,
-      meal_template_id: meal.id,
-      label: locale === "tr" ? meal.name_tr : meal.name_en,
-      calories: meal.calories,
-      protein: meal.protein,
-      carbs: meal.carbs,
-      fat: meal.fat,
-    });
-    if (error) toast.error(error.message);
-    else void load();
+    if (error || !user) throw error ?? new Error("Missing user");
+    return user.id;
+  }
+
+  async function insertLog(
+    payload: Omit<NutritionLog, "id" | "created_at">,
+    operationKey: string,
+  ) {
+    setOperation(operationKey);
+    try {
+      const id = await userId();
+      const { data, error } = await supabase
+        .from("nutrition_logs")
+        .insert({ user_id: id, logged_on: selectedDate, ...payload })
+        .select("id, label, calories, protein, carbs, fat, meal_template_id, created_at")
+        .single();
+      if (error) throw error;
+      setLogs((current) => [data as NutritionLog, ...current]);
+      toast.success(t("foodAdded"));
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast.error(t("saveError"));
+      return false;
+    } finally {
+      setOperation(null);
+    }
+  }
+
+  async function addTemplate(templateId: string) {
+    const meal = MEAL_TEMPLATES.find((item) => item.id === templateId);
+    if (!meal) return;
+    await insertLog(
+      {
+        meal_template_id: meal.id,
+        label: locale === "tr" ? meal.name_tr : meal.name_en,
+        calories: meal.calories,
+        protein: meal.protein,
+        carbs: meal.carbs,
+        fat: meal.fat,
+      },
+      `template:${meal.id}`,
+    );
+  }
+
+  async function addManualFood(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const label = String(data.get("label") ?? "").trim();
+    const calories = readPositiveNumber(data.get("calories"));
+    const protein = readPositiveNumber(data.get("protein"));
+    const carbs = readPositiveNumber(data.get("carbs"));
+    const fat = readPositiveNumber(data.get("fat"));
+
+    if (!label || calories == null || calories <= 0 || protein == null || carbs == null || fat == null) {
+      toast.error(t("foodValidation"));
+      return;
+    }
+
+    const saved = await insertLog(
+      {
+        meal_template_id: null,
+        label,
+        calories,
+        protein,
+        carbs,
+        fat,
+      },
+      "manual",
+    );
+    if (saved) {
+      form.reset();
+      setEntryOpen(false);
+    }
+  }
+
+  async function removeLog(id: string) {
+    setOperation(`delete:${id}`);
+    try {
+      const { error } = await supabase.from("nutrition_logs").delete().eq("id", id);
+      if (error) throw error;
+      setLogs((current) => current.filter((log) => log.id !== id));
+      toast.success(t("foodRemoved"));
+    } catch (error) {
+      console.error(error);
+      toast.error(t("saveError"));
+    } finally {
+      setOperation(null);
+    }
   }
 
   async function addWater() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("water_logs").insert({
-      user_id: user.id,
-      logged_on: today,
-      amount_ml: 250,
-    });
-    if (error) toast.error(error.message);
-    else void load();
+    setOperation("water");
+    try {
+      const id = await userId();
+      const { error } = await supabase.from("water_logs").insert({
+        user_id: id,
+        logged_on: selectedDate,
+        amount_ml: 250,
+      });
+      if (error) throw error;
+      setWater((current) => current + 250);
+    } catch (error) {
+      console.error(error);
+      toast.error(t("saveError"));
+    } finally {
+      setOperation(null);
+    }
   }
 
-  async function saveTargets(form: FormData) {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    const payload = {
-      user_id: user.id,
-      calories: Number(form.get("calories")) || 2200,
-      protein: Number(form.get("protein")) || 160,
-      carbs: Number(form.get("carbs")) || 220,
-      fat: Number(form.get("fat")) || 70,
-      water_ml: Number(form.get("water_ml")) || 3000,
-      source: "manual" as const,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await supabase.from("nutrition_targets").upsert(payload);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("OK");
-      void load();
+  async function saveTargets(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const calories = readPositiveNumber(data.get("calories"));
+    const proteinMin = readPositiveNumber(data.get("protein_min"));
+    const proteinMax = readPositiveNumber(data.get("protein_max"));
+    const carbs = readPositiveNumber(data.get("carbs"));
+    const fat = readPositiveNumber(data.get("fat"));
+    const waterMl = readPositiveNumber(data.get("water_ml"));
+
+    if (
+      calories == null || calories < 800 || proteinMin == null || proteinMax == null ||
+      proteinMin > proteinMax || carbs == null || fat == null || waterMl == null
+    ) {
+      toast.error(t("targetValidation"));
+      return;
+    }
+
+    setOperation("targets");
+    try {
+      const id = await userId();
+      const { error } = await supabase.from("nutrition_targets").upsert({
+        user_id: id,
+        calories,
+        protein: Math.round((proteinMin + proteinMax) / 2),
+        protein_min: proteinMin,
+        protein_max: proteinMax,
+        carbs,
+        fat,
+        water_ml: waterMl,
+        source: "manual",
+        bmr: null,
+        tdee: null,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      toast.success(t("targetsSaved"));
+      await loadDay();
+    } catch (error) {
+      console.error(error);
+      toast.error(t("saveError"));
+    } finally {
+      setOperation(null);
     }
   }
 
   async function resetRecommended() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
+    setOperation("reset");
+    try {
+      const id = await userId();
+      const [profileResult, metricResult] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+        supabase
+          .from("body_metrics")
+          .select("weight_kg")
+          .eq("user_id", id)
+          .not("weight_kg", "is", null)
+          .order("recorded_at", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      if (metricResult.error) throw metricResult.error;
+      const profile = profileResult.data;
+      const weightKg = metricResult.data?.weight_kg;
+      if (!profile || !weightKg) throw new Error("Missing profile");
 
-    const [{ data: profile }, { data: metric }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("body_metrics")
-        .select("weight_kg")
-        .eq("user_id", user.id)
-        .not("weight_kg", "is", null)
-        .order("recorded_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
+      const plan = targetsFromProfile(
+        {
+          sex: profile.sex as Sex | null,
+          birth_year: profile.birth_year,
+          height_cm: profile.height_cm,
+          goal: profile.goal as Goal | null,
+          activity_level: profile.activity_level as ActivityLevel | null,
+          days_per_week: profile.days_per_week,
+          weekly_rate_pct: profile.weekly_rate_pct,
+          target_weight_kg: profile.target_weight_kg,
+        },
+        weightKg,
+      );
+      if (!plan) throw new Error("Incomplete profile");
 
-    const weightKg = metric?.weight_kg;
-    if (!weightKg || !profile) {
-      toast.error(locale === "tr" ? "Profil veya kilo eksik" : "Missing profile or weight");
-      return;
-    }
-
-    const plan = targetsFromProfile(
-      {
-        sex: profile.sex as Sex | null,
-        birth_year: profile.birth_year,
-        height_cm: profile.height_cm,
-        goal: profile.goal as Goal | null,
-        activity_level: profile.activity_level as ActivityLevel | null,
-        days_per_week: profile.days_per_week,
-        weekly_rate_pct: profile.weekly_rate_pct,
-        target_weight_kg: profile.target_weight_kg,
-      },
-      weightKg,
-    );
-
-    if (!plan) {
-      toast.error(locale === "tr" ? "Eksik profil alanları" : "Incomplete profile");
-      return;
-    }
-
-    const { error } = await supabase.from("nutrition_targets").upsert({
-      user_id: user.id,
-      calories: plan.calories,
-      protein: plan.protein,
-      protein_min: plan.proteinMin,
-      protein_max: plan.proteinMax,
-      carbs: plan.carbs,
-      fat: plan.fat,
-      water_ml: plan.waterMl,
-      source: "calculated",
-      bmr: plan.bmr,
-      tdee: plan.tdee,
-      updated_at: new Date().toISOString(),
-    });
-
-    if (error) toast.error(error.message);
-    else {
+      const { error } = await supabase.from("nutrition_targets").upsert({
+        user_id: id,
+        calories: plan.calories,
+        protein: plan.protein,
+        protein_min: plan.proteinMin,
+        protein_max: plan.proteinMax,
+        carbs: plan.carbs,
+        fat: plan.fat,
+        water_ml: plan.waterMl,
+        source: "calculated",
+        bmr: plan.bmr,
+        tdee: plan.tdee,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
       toast.success(t("resetOk"));
-      void load();
+      await loadDay();
+    } catch (error) {
+      console.error(error);
+      toast.error(t("recalculateError"));
+    } finally {
+      setOperation(null);
     }
   }
 
-  function bar(value: number, max: number) {
-    const pct = Math.min(100, Math.round((value / Math.max(max, 1)) * 100));
-    return (
-      <div className="h-2 overflow-hidden rounded-full bg-black/10">
-        <div
-          className="h-full rounded-full bg-accent transition-all"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    );
-  }
+  if (!targets && loading) return <NutritionSkeleton />;
+  const activeTargets = targets ?? DEFAULT_TARGETS;
+  const proteinMin = activeTargets.protein_min ?? activeTargets.protein;
+  const proteinMax = activeTargets.protein_max ?? activeTargets.protein;
+  const calorieDifference = activeTargets.calories - totals.calories;
+  const targetDistance =
+    profileContext.currentWeight != null && profileContext.targetWeight != null
+      ? Math.abs(profileContext.currentWeight - profileContext.targetWeight)
+      : null;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-5 pb-8 sm:space-y-6"
     >
-      <h1 className="font-display text-4xl text-accent-strong">{t("title")}</h1>
-
-      {targets && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(
-            [
-              ["calories", totals.calories, targets.calories],
-              ["protein", totals.protein, targets.protein],
-              ["carbs", totals.carbs, targets.carbs],
-              ["fat", totals.fat, targets.fat],
-            ] as const
-          ).map(([key, val, max]) => (
-            <div key={key} className="glass rounded-2xl p-4">
-              <div className="mb-2 flex justify-between text-sm font-semibold">
-                <span>{t(key)}</span>
-                <span>
-                  {key === "protein" && targets.protein_min && targets.protein_max
-                    ? `${targets.protein_min}–${targets.protein_max} g`
-                    : `${val}/${max}`}
-                </span>
-              </div>
-              {bar(val, max)}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="glass rounded-2xl p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-muted">{t("water")}</p>
-            <p className="font-display text-3xl text-accent">
-              {water}
-              <span className="text-base text-muted">
-                /{targets?.water_ml ?? 3000} ml
-              </span>
-            </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
+            <Sparkles className="h-3.5 w-3.5 text-[var(--electric)]" />
+            {t("dailyBalance")}
           </div>
-          <Button onClick={() => void addWater()}>{tc("logWater")}</Button>
+          <h1 className="mt-2 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{t("title")}</h1>
+          <p className="mt-2 text-sm capitalize text-muted">{formatLongDate(selectedDate, locale)}</p>
         </div>
-        {targets && bar(water, targets.water_ml)}
-      </div>
-
-      <section>
-        <h2 className="font-display text-2xl">{t("templates")}</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {MEAL_TEMPLATES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => void addTemplate(m.id)}
-              className="glass rounded-2xl p-4 text-left transition hover:-translate-y-0.5"
-            >
-              <p className="font-semibold">
-                {locale === "tr" ? m.name_tr : m.name_en}
-              </p>
-              <p className="text-xs text-muted">
-                {m.calories} kcal · P{m.protein} C{m.carbs} F{m.fat}
-              </p>
-            </button>
-          ))}
+        <div className="flex flex-col gap-2 min-[420px]:flex-row">
+          <label className="relative block">
+            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Input
+              type="date"
+              value={selectedDate}
+              max={today}
+              onChange={(event) => setSelectedDate(event.target.value)}
+              className="min-w-[168px] bg-white pl-10 font-semibold"
+              aria-label={t("selectDate")}
+            />
+          </label>
+          <Button type="button" onClick={() => setEntryOpen(true)}>
+            <Plus className="h-4 w-4" />
+            {t("addFood")}
+          </Button>
         </div>
-      </section>
+      </header>
 
-      <section>
-        <h2 className="font-display text-2xl">{t("today")}</h2>
-        <div className="mt-3 space-y-2">
-          {logs.length === 0 && <p className="text-sm text-muted">—</p>}
-          {logs.map((l) => (
-            <div
-              key={l.id}
-              className="flex justify-between rounded-xl border border-border bg-white/60 px-3 py-3 text-sm"
-            >
-              <span className="font-semibold">{l.label}</span>
-              <span>{l.calories} kcal</span>
+      <section className="titanium-dark metal-shine soft-grid relative overflow-hidden rounded-[2rem] p-5 text-white shadow-[0_24px_70px_rgba(0,0,0,0.23)] sm:p-7">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/25 blur-3xl" />
+        <div className="relative grid gap-6 xl:grid-cols-[1.1fr_.9fr] xl:items-end">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/50">
+                <Flame className="h-3.5 w-3.5 text-orange-300" />
+                {t("calorieBalance")}
+              </div>
+              <BalancePill difference={calorieDifference} locale={locale} />
             </div>
-          ))}
+            <div className="mt-5 flex items-end gap-2">
+              <span className="text-5xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl">{formatNumber(totals.calories, locale)}</span>
+              <span className="pb-1 text-sm font-medium text-white/45">/ {formatNumber(activeTargets.calories, locale)} kcal</span>
+            </div>
+            <ProgressBar value={totals.calories} target={activeTargets.calories} color="linear-gradient(90deg,#ffffff,#77c9ff)" dark />
+            <p className="mt-3 max-w-lg text-xs leading-5 text-white/48">{t("estimateNote")}</p>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+            <DarkMacro label={t("protein")} value={totals.protein} target={`${proteinMin}–${proteinMax} g`} status={proteinStatus(totals.protein, proteinMin, proteinMax, t, locale)} color="#67b7ff" />
+            <DarkMacro label={t("carbs")} value={totals.carbs} target={`${activeTargets.carbs} g`} status={differenceStatus(activeTargets.carbs - totals.carbs, "g", t, locale)} color="#66e1d0" />
+            <DarkMacro label={t("fat")} value={totals.fat} target={`${activeTargets.fat} g`} status={differenceStatus(activeTargets.fat - totals.fat, "g", t, locale)} color="#ffb15a" />
+          </div>
         </div>
       </section>
 
-      <section className="glass rounded-2xl p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl">{t("targets")}</h2>
-          <p className="text-xs text-muted">
-            {targets?.source === "manual"
-              ? t("sourceManual")
-              : t("sourceCalculated")}
-            {targets?.tdee ? ` · TDEE ${targets.tdee}` : ""}
-          </p>
-        </div>
-        <form
-          className="mt-3 grid gap-2 sm:grid-cols-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void saveTargets(new FormData(e.currentTarget));
-          }}
-        >
-          <Input
-            name="calories"
-            type="number"
-            defaultValue={targets?.calories}
-            placeholder={t("calories")}
-            key={`c-${targets?.calories}`}
-          />
-          <Input
-            name="protein"
-            type="number"
-            defaultValue={targets?.protein}
-            placeholder={t("protein")}
-            key={`p-${targets?.protein}`}
-          />
-          <Input
-            name="carbs"
-            type="number"
-            defaultValue={targets?.carbs}
-            placeholder={t("carbs")}
-            key={`cb-${targets?.carbs}`}
-          />
-          <Input
-            name="fat"
-            type="number"
-            defaultValue={targets?.fat}
-            placeholder={t("fat")}
-            key={`f-${targets?.fat}`}
-          />
-          <Input
-            name="water_ml"
-            type="number"
-            defaultValue={targets?.water_ml}
-            placeholder={t("water")}
-            key={`w-${targets?.water_ml}`}
-          />
-          <Button type="submit" className="sm:col-span-3">
-            {t("saveTargets")}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            className="sm:col-span-2"
-            onClick={() => void resetRecommended()}
-          >
-            {t("resetRecommended")}
-          </Button>
-        </form>
-        <p className="mt-3 text-xs leading-5 text-muted">
-          {locale === "tr"
-            ? "Kalori: Mifflin–St Jeor BMR × aktivite (tahmini). Protein: aktif yetişkinler için ~1,4–2,2 g/kg/gün aralığı (ISSN/ACSM)."
-            : "Calories: Mifflin–St Jeor BMR × activity (estimate). Protein: ~1.4–2.2 g/kg/day range for active adults (ISSN/ACSM)."}
-        </p>
-        <p className="mt-2 text-[11px] text-muted">
-          {locale === "tr"
-            ? "Dayanak: WHO/FAO/UNU; ISSN Position Stand; ACSM nutrition guidance."
-            : "Basis: WHO/FAO/UNU; ISSN Position Stand; ACSM nutrition guidance."}
-        </p>
+      <section className="grid gap-4 lg:grid-cols-[1fr_.9fr]">
+        <article className="titanium-panel rounded-[1.65rem] p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                <Target className="h-3.5 w-3.5 text-[var(--electric)]" />
+                {t("goalContext")}
+              </div>
+              <p className="mt-3 text-3xl font-semibold tracking-[-0.045em] tabular-nums">
+                {targetDistance != null ? `${formatNumber(targetDistance, locale, 1)} kg` : "—"}
+              </p>
+              <p className="mt-1 text-sm font-medium text-muted">
+                {targetDistance != null ? t("toTarget") : t("missingTarget")}
+              </p>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-white shadow-lg">
+              <Scale className="h-5 w-5" />
+            </span>
+          </div>
+          {profileContext.currentWeight != null && profileContext.targetWeight != null && (
+            <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-black/[0.045] p-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{t("currentWeight")}</p>
+                <p className="mt-1 font-semibold tabular-nums">{formatNumber(profileContext.currentWeight, locale, 1)} kg</p>
+              </div>
+              <div className="border-l border-black/10 pl-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{t("targetWeight")}</p>
+                <p className="mt-1 font-semibold tabular-nums">{formatNumber(profileContext.targetWeight, locale, 1)} kg</p>
+              </div>
+            </div>
+          )}
+        </article>
+
+        <article className="titanium-panel rounded-[1.65rem] p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                <Droplets className="h-3.5 w-3.5 text-cyan-600" />
+                {t("water")}
+              </div>
+              <p className="mt-3 text-3xl font-semibold tracking-[-0.045em] tabular-nums">
+                {formatNumber(water, locale)}
+                <span className="ml-1 text-sm font-medium text-muted">/ {formatNumber(activeTargets.water_ml, locale)} ml</span>
+              </p>
+            </div>
+            <Button type="button" size="sm" onClick={() => void addWater()} disabled={operation === "water"}>
+              <Plus className="h-3.5 w-3.5" />
+              250 ml
+            </Button>
+          </div>
+          <ProgressBar value={water} target={activeTargets.water_ml} color="linear-gradient(90deg,#23a9c7,#65d6e6)" />
+          <p className="mt-3 text-xs leading-5 text-muted">{differenceStatus(activeTargets.water_ml - water, "ml", t, locale)}</p>
+        </article>
       </section>
+
+      <section>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">{t("quickAdd")}</p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em]">{t("templates")}</h2>
+          </div>
+          <span className="hidden text-xs text-muted sm:block">{t("tapToAdd")}</span>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {MEAL_TEMPLATES.map((meal, index) => {
+            const busy = operation === `template:${meal.id}`;
+            return (
+              <motion.button
+                key={meal.id}
+                type="button"
+                onClick={() => void addTemplate(meal.id)}
+                disabled={operation != null}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.025 }}
+                className="group titanium-panel relative overflow-hidden rounded-[1.25rem] p-4 text-left transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.09)] disabled:opacity-55"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.055] text-foreground transition group-hover:bg-black group-hover:text-white">
+                    {busy ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Plus className="h-4 w-4" />}
+                  </span>
+                  <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-700">{meal.calories} kcal</span>
+                </div>
+                <p className="mt-4 text-sm font-semibold leading-5">{locale === "tr" ? meal.name_tr : meal.name_en}</p>
+                <p className="mt-1 text-[11px] text-muted">P {meal.protein} · C {meal.carbs} · F {meal.fat}</p>
+              </motion.button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="titanium-panel overflow-hidden rounded-[1.65rem]">
+        <div className="flex flex-col gap-3 border-b border-black/[0.07] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">{selectedDate === today ? t("today") : formatLongDate(selectedDate, locale)}</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em]">{t("dayLog")}</h2>
+          </div>
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-black/[0.05] px-3 py-1.5 text-xs font-semibold text-muted">
+            <Utensils className="h-3.5 w-3.5" />
+            {t("entryCount", { count: logs.length })}
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="flex h-36 items-center justify-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-black/15 border-t-black" /></div>
+        ) : logs.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] border-collapse text-left">
+              <thead>
+                <tr className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted">
+                  <th className="px-5 py-3.5 sm:px-6">{t("food")}</th>
+                  <th className="px-3 py-3.5">kcal</th>
+                  <th className="px-3 py-3.5">P</th>
+                  <th className="px-3 py-3.5">C</th>
+                  <th className="px-3 py-3.5">F</th>
+                  <th className="px-5 py-3.5 text-right sm:px-6"><span className="sr-only">{t("remove")}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((log) => (
+                  <tr key={log.id} className="border-t border-black/[0.055] text-sm transition hover:bg-white/60">
+                    <td className="px-5 py-4 font-semibold sm:px-6">{log.label || t("unnamedFood")}</td>
+                    <td className="px-3 py-4 font-semibold tabular-nums">{log.calories}</td>
+                    <td className="px-3 py-4 tabular-nums text-muted">{log.protein} g</td>
+                    <td className="px-3 py-4 tabular-nums text-muted">{log.carbs} g</td>
+                    <td className="px-3 py-4 tabular-nums text-muted">{log.fat} g</td>
+                    <td className="px-5 py-4 text-right sm:px-6">
+                      <button
+                        type="button"
+                        onClick={() => void removeLog(log.id)}
+                        disabled={operation === `delete:${log.id}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                        aria-label={t("remove")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-black/10 bg-black/[0.025] text-sm font-bold">
+                  <td className="px-5 py-4 sm:px-6">{t("total")}</td>
+                  <td className="px-3 py-4 tabular-nums">{totals.calories}</td>
+                  <td className="px-3 py-4 tabular-nums">{totals.protein} g</td>
+                  <td className="px-3 py-4 tabular-nums">{totals.carbs} g</td>
+                  <td className="px-3 py-4 tabular-nums">{totals.fat} g</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <div className="px-5 py-12 text-center sm:px-6">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-black text-white"><Utensils className="h-5 w-5" /></span>
+            <h3 className="mt-4 text-lg font-semibold">{t("emptyDay")}</h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">{t("emptyDayBody")}</p>
+            <Button type="button" onClick={() => setEntryOpen(true)} className="mt-5"><Plus className="h-4 w-4" />{t("addFood")}</Button>
+          </div>
+        )}
+      </section>
+
+      <details className="titanium-panel group rounded-[1.65rem]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white"><Settings2 className="h-4 w-4" /></span>
+            <div>
+              <h2 className="font-semibold">{t("targets")}</h2>
+              <p className="mt-0.5 text-xs text-muted">{activeTargets.source === "manual" ? t("sourceManual") : t("sourceCalculated")}{activeTargets.tdee ? ` · TDEE ${activeTargets.tdee}` : ""}</p>
+            </div>
+          </div>
+          <ChevronDown className="h-5 w-5 text-muted transition group-open:rotate-180" />
+        </summary>
+        <div className="border-t border-black/[0.07] p-5 sm:p-6">
+          <form onSubmit={saveTargets} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <TargetField name="calories" label={`${t("calories")} (kcal)`} value={activeTargets.calories} />
+            <TargetField name="protein_min" label={t("proteinMin")} value={proteinMin} />
+            <TargetField name="protein_max" label={t("proteinMax")} value={proteinMax} />
+            <TargetField name="carbs" label={`${t("carbs")} (g)`} value={activeTargets.carbs} />
+            <TargetField name="fat" label={`${t("fat")} (g)`} value={activeTargets.fat} />
+            <TargetField name="water_ml" label={`${t("water")} (ml)`} value={activeTargets.water_ml} />
+            <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row lg:col-span-3">
+              <Button type="submit" disabled={operation === "targets"} className="sm:flex-1"><Check className="h-4 w-4" />{t("saveTargets")}</Button>
+              <Button type="button" variant="secondary" disabled={operation === "reset"} onClick={() => void resetRecommended()} className="sm:flex-1">{t("resetRecommended")}</Button>
+            </div>
+          </form>
+          <div className="mt-5 rounded-2xl border border-black/[0.07] bg-white/55 p-4 text-xs leading-5 text-muted">
+            <div className="flex gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--electric)]" />
+              <p>{t("scienceNote")}</p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 pl-6 font-semibold text-foreground/70">
+              <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-black hover:underline">Mifflin–St Jeor</a>
+              <a href="https://www.fao.org/4/y5686e/y5686e00.htm" target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-black hover:underline">FAO / WHO / UNU</a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/" target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-black hover:underline">ISSN</a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-black hover:underline">Morton et al.</a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/26891166/" target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-black hover:underline">ACSM</a>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <AnimatePresence>
+        {entryOpen && (
+          <FoodEntryDialog
+            date={selectedDate}
+            locale={locale}
+            onClose={() => operation !== "manual" && setEntryOpen(false)}
+            onSubmit={addManualFood}
+            saving={operation === "manual"}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
+  );
+}
+
+function differenceStatus(
+  difference: number,
+  unit: string,
+  t: ReturnType<typeof useTranslations<"nutrition">>,
+  locale: string,
+) {
+  if (difference > 0) return t("remaining", { value: formatNumber(difference, locale), unit });
+  if (difference < 0) return t("over", { value: formatNumber(Math.abs(difference), locale), unit });
+  return t("onTarget");
+}
+
+function proteinStatus(
+  value: number,
+  minimum: number,
+  maximum: number,
+  t: ReturnType<typeof useTranslations<"nutrition">>,
+  locale: string,
+) {
+  if (value < minimum) return t("proteinRemaining", { value: formatNumber(minimum - value, locale) });
+  if (value > maximum) return t("proteinOver", { value: formatNumber(value - maximum, locale) });
+  return t("inRange");
+}
+
+function BalancePill({ difference, locale }: { difference: number; locale: string }) {
+  const t = useTranslations("nutrition");
+  const isOver = difference < 0;
+  return (
+    <span className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold tabular-nums ${isOver ? "border-orange-300/25 bg-orange-400/12 text-orange-200" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-100"}`}>
+      {difference > 0
+        ? t("caloriesRemaining", { value: formatNumber(difference, locale) })
+        : difference < 0
+          ? t("caloriesOver", { value: formatNumber(Math.abs(difference), locale) })
+          : t("onTarget")}
+    </span>
+  );
+}
+
+function ProgressBar({ value, target, color, dark = false }: { value: number; target: number; color: string; dark?: boolean }) {
+  const percent = Math.min(100, Math.max(0, (value / Math.max(target, 1)) * 100));
+  return (
+    <div className={`mt-4 h-2 overflow-hidden rounded-full ${dark ? "bg-white/10" : "bg-black/[0.07]"}`}>
+      <motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 0.55, ease: "easeOut" }} className="h-full rounded-full" style={{ background: color }} />
+    </div>
+  );
+}
+
+function DarkMacro({ label, value, target, status, color }: { label: string; value: number; target: string; status: string; color: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.065] p-3.5 backdrop-blur">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">{label}</span>
+        <span className="h-2 w-2 rounded-full shadow-[0_0_12px_currentColor]" style={{ backgroundColor: color, color }} />
+      </div>
+      <p className="mt-2 text-xl font-semibold tabular-nums">{value} <span className="text-xs font-medium text-white/40">/ {target}</span></p>
+      <p className="mt-1 truncate text-[10px] text-white/48">{status}</p>
+    </div>
+  );
+}
+
+function TargetField({ name, label, value }: { name: string; label: string; value: number }) {
+  return (
+    <label className="text-xs font-bold text-muted">
+      {label}
+      <Input name={name} type="number" min="0" step="1" defaultValue={value} key={`${name}-${value}`} className="mt-2 bg-white" required />
+    </label>
+  );
+}
+
+function FoodEntryDialog({ date, locale, onClose, onSubmit, saving }: { date: string; locale: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; saving: boolean }) {
+  const t = useTranslations("nutrition");
+  return (
+    <motion.div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="food-entry-title" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.98 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="w-full max-w-xl overflow-hidden rounded-t-[2rem] border border-white/10 bg-[#f3f4f5] shadow-2xl sm:rounded-[2rem]">
+        <div className="titanium-dark relative overflow-hidden px-5 py-5 text-white sm:px-6">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-blue-500/25 blur-3xl" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">{formatLongDate(date, locale)}</p>
+              <h2 id="food-entry-title" className="mt-1.5 text-2xl font-semibold tracking-[-0.04em]">{t("manualEntryTitle")}</h2>
+              <p className="mt-1 text-sm text-white/55">{t("manualEntryBody")}</p>
+            </div>
+            <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/75 transition hover:bg-white hover:text-black" aria-label={t("cancel")}><X className="h-4 w-4" /></button>
+          </div>
+        </div>
+        <form onSubmit={onSubmit} className="space-y-5 p-5 sm:p-6">
+          <label className="block text-xs font-bold text-muted">
+            {t("foodName")}
+            <Input name="label" placeholder={t("foodNamePlaceholder")} autoFocus className="mt-2 bg-white" required />
+          </label>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <FoodNumberField name="calories" label="kcal" />
+            <FoodNumberField name="protein" label={`${t("protein")} (g)`} />
+            <FoodNumberField name="carbs" label={`${t("carbs")} (g)`} />
+            <FoodNumberField name="fat" label={`${t("fat")} (g)`} />
+          </div>
+          <div className="flex flex-col-reverse gap-2 border-t border-black/[0.07] pt-5 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t("cancel")}</Button>
+            <Button type="submit" disabled={saving}>{saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Plus className="h-4 w-4" />}{saving ? t("saving") : t("addFood")}</Button>
+          </div>
+        </form>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function FoodNumberField({ name, label }: { name: string; label: string }) {
+  return (
+    <label className="text-xs font-bold text-muted">
+      {label}
+      <Input name={name} type="number" min="0" step="1" inputMode="numeric" defaultValue="0" className="mt-2 bg-white tabular-nums" required />
+    </label>
+  );
+}
+
+function NutritionSkeleton() {
+  return (
+    <div className="space-y-5 animate-pulse">
+      <div className="h-16 w-64 rounded-2xl bg-black/[0.07]" />
+      <div className="h-80 rounded-[2rem] bg-black/85" />
+      <div className="grid gap-4 sm:grid-cols-2"><div className="h-44 rounded-[1.65rem] bg-black/[0.06]" /><div className="h-44 rounded-[1.65rem] bg-black/[0.06]" /></div>
+    </div>
   );
 }

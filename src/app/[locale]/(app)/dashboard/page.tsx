@@ -11,9 +11,13 @@ type DashboardProfile = {
 };
 
 type DashboardMetric = {
+  id: string;
   recorded_at: string;
   weight_kg: number | null;
+  height_cm: number | null;
   waist_cm: number | null;
+  notes: string | null;
+  created_at: string;
 };
 
 export default async function DashboardPage({
@@ -41,10 +45,11 @@ export default async function DashboardPage({
         .maybeSingle(),
       supabase
         .from("body_metrics")
-        .select("recorded_at, weight_kg, waist_cm")
+        .select("id, recorded_at, weight_kg, height_cm, waist_cm, notes, created_at")
         .eq("user_id", user.id)
         .order("recorded_at", { ascending: false })
-        .limit(84),
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
 
     profile = profileResult.data as DashboardProfile | null;
