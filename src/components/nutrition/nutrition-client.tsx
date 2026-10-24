@@ -724,35 +724,35 @@ export function NutritionClient() {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-5 pb-8 sm:space-y-6"
+      className="min-w-0 space-y-4 pb-6 sm:space-y-6 sm:pb-8"
     >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
             <Sparkles className="h-3.5 w-3.5 text-[var(--electric)]" />
             {t("dailyBalance")}
           </div>
-          <h1 className="mt-2 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{t("title")}</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] sm:text-5xl">{t("title")}</h1>
           <p className="mt-2 text-sm capitalize text-muted">{formatLongDate(selectedDate, locale)}</p>
         </div>
-        <div className="flex flex-col gap-2 min-[420px]:flex-row">
-          <label className="relative block">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+          <label className="relative block w-full sm:w-auto">
             <CalendarDays className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               type="date"
               value={selectedDate}
               max={today}
               onChange={(event) => setSelectedDate(event.target.value)}
-              className="min-w-[168px] bg-white pl-10 font-semibold"
+              className="w-full bg-white pl-10 font-semibold sm:min-w-[168px]"
               aria-label={t("selectDate")}
             />
           </label>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => setAddFoodOpen(true)}>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <Button type="button" className="flex-1 sm:flex-none" onClick={() => setAddFoodOpen(true)}>
               <Plus className="h-4 w-4" />
               {t("addFood")}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setActivityOpen(true)}>
+            <Button type="button" variant="secondary" className="flex-1 sm:flex-none" onClick={() => setActivityOpen(true)}>
               <Zap className="h-4 w-4" />
               {t("addActivity")}
             </Button>
@@ -760,33 +760,33 @@ export function NutritionClient() {
         </div>
       </header>
 
-      <section className="titanium-dark metal-shine soft-grid relative overflow-hidden rounded-[2rem] p-5 text-white shadow-[0_24px_70px_rgba(0,0,0,0.23)] sm:p-7">
+      <section className="titanium-dark metal-shine soft-grid relative min-w-0 overflow-hidden rounded-[1.5rem] p-4 text-white shadow-[0_24px_70px_rgba(0,0,0,0.23)] sm:rounded-[2rem] sm:p-7">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/25 blur-3xl" />
-        <div className="relative grid gap-6 xl:grid-cols-[1.1fr_.9fr] xl:items-end">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative grid min-w-0 gap-5 xl:grid-cols-[1.1fr_.9fr] xl:items-end sm:gap-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/50">
                 <Flame className="h-3.5 w-3.5 text-orange-300" />
                 {t("calorieBalance")}
               </div>
               <BalancePill difference={calorieDifference} locale={locale} />
             </div>
-            <div className="mt-5 flex items-end gap-2">
-              <span className="text-5xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl">{formatNumber(netCalories, locale)}</span>
-              <span className="pb-1 text-sm font-medium text-white/45">/ {formatNumber(activeTargets.calories, locale)} kcal {t("net")}</span>
+            <div className="mt-4 flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1 sm:mt-5">
+              <span className="text-4xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl">{formatNumber(netCalories, locale)}</span>
+              <span className="pb-0.5 text-sm font-medium text-white/45 sm:pb-1">/ {formatNumber(activeTargets.calories, locale)} kcal {t("net")}</span>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">{t("consumed")}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{formatNumber(totals.calories, locale)}</p>
+            <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
+              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-white/45 sm:text-[10px]">{t("consumed")}</p>
+                <p className="mt-1 text-base font-semibold tabular-nums sm:text-lg">{formatNumber(totals.calories, locale)}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">{t("burned")}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{formatNumber(burnedTotal, locale)}</p>
+              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-white/45 sm:text-[10px]">{t("burned")}</p>
+                <p className="mt-1 text-base font-semibold tabular-nums sm:text-lg">{formatNumber(burnedTotal, locale)}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">{t("net")}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{formatNumber(netCalories, locale)}</p>
+              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-2 py-2 sm:px-3 sm:py-2.5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-white/45 sm:text-[10px]">{t("net")}</p>
+                <p className="mt-1 text-base font-semibold tabular-nums sm:text-lg">{formatNumber(netCalories, locale)}</p>
               </div>
             </div>
             <ProgressBar value={Math.max(0, netCalories)} target={activeTargets.calories} color="linear-gradient(90deg,#ffffff,#77c9ff)" dark />

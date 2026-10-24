@@ -56,8 +56,8 @@ export function AppNav() {
         })}
       </aside>
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#0c0d0f]/92 p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.32)] backdrop-blur-2xl lg:hidden">
-        <div className="flex items-stretch justify-between gap-1">
+      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#0c0d0f]/92 p-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_18px_48px_rgba(0,0,0,0.32)] backdrop-blur-2xl lg:hidden">
+        <div className="flex items-stretch justify-between gap-0.5">
           {items.map(({ href, key, icon: Icon }) => {
             const active = pathname.startsWith(href);
             return (
@@ -66,12 +66,12 @@ export function AppNav() {
                 href={href}
                 prefetch
                 className={cn(
-                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[9px] font-semibold transition",
-                  active ? "bg-white text-black" : "text-white/55 hover:text-white",
+                  "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2 text-[10px] font-semibold leading-tight transition",
+                  active ? "bg-white text-black shadow-[0_8px_20px_rgba(0,0,0,0.2)]" : "text-white/55 hover:text-white",
                 )}
               >
-                <Icon className={cn("h-5 w-5 transition-transform", active && "scale-105")} />
-                {t(key)}
+                <Icon className={cn("h-5 w-5 shrink-0 transition-transform", active && "scale-105")} />
+                <span className="w-full truncate text-center">{t(key)}</span>
               </Link>
             );
           })}

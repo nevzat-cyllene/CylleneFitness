@@ -78,22 +78,22 @@ export function LandingHero({
           </Link>
         </nav>
 
-        <div className="grid flex-1 items-center gap-14 py-14 lg:grid-cols-[1.03fr_.97fr] lg:py-20">
+        <div className="grid flex-1 items-center gap-10 py-8 sm:gap-14 sm:py-14 lg:grid-cols-[1.03fr_.97fr] lg:py-20">
           <motion.section
             initial={false}
             animate={{ opacity: 1, y: 0 }}
             className="max-w-3xl"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 backdrop-blur">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 backdrop-blur sm:py-2">
               <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
               {eyebrow}
             </div>
-            <h1 className="mt-7 max-w-3xl text-[2.95rem] font-semibold leading-[0.94] tracking-[-0.065em] sm:text-[clamp(3.5rem,7.2vw,7.3rem)] sm:leading-[0.88] sm:tracking-[-0.07em]">
+            <h1 className="mt-5 max-w-3xl text-[2.25rem] font-semibold leading-[0.98] tracking-[-0.06em] sm:mt-7 sm:text-[clamp(3.5rem,7.2vw,7.3rem)] sm:leading-[0.88] sm:tracking-[-0.07em]">
               {tagline}
             </h1>
-            <p className="mt-7 max-w-xl text-base leading-7 text-white/58 sm:text-lg">{sub}</p>
+            <p className="mt-4 max-w-xl text-[0.95rem] leading-6 text-white/58 sm:mt-7 sm:text-lg sm:leading-7">{sub}</p>
 
-            <div className="mt-9 flex flex-col gap-3 min-[430px]:flex-row">
+            <div className="mt-7 flex flex-col gap-3 min-[430px]:flex-row sm:mt-9">
               <Link
                 href="/signup"
                 prefetch
@@ -113,7 +113,7 @@ export function LandingHero({
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-white/48">
+            <div className="mt-7 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-medium text-white/48 sm:mt-10 sm:gap-x-5 sm:gap-y-3 sm:text-xs">
               <Feature icon={<ChartNoAxesCombined className="h-3.5 w-3.5" />} label={progress} />
               <Feature icon={<Activity className="h-3.5 w-3.5" />} label={nutrition} />
               <Feature icon={<ShieldCheck className="h-3.5 w-3.5" />} label={privateLabel} />

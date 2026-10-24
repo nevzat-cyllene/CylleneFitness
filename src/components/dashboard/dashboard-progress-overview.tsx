@@ -307,45 +307,47 @@ export function DashboardProgressOverview({
   }, [bmiHeightCm, last30, targetWeightKg]);
 
   return (
-    <div className="space-y-5 pb-8 sm:space-y-6">
-      <section className="titanium-dark metal-shine soft-grid relative isolate overflow-hidden rounded-[2rem] px-5 py-6 text-white shadow-[0_24px_70px_rgba(0,0,0,0.24)] sm:px-8 sm:py-9">
+    <div className="min-w-0 space-y-4 pb-6 sm:space-y-6 sm:pb-8">
+      <section className="titanium-dark metal-shine soft-grid relative isolate overflow-hidden rounded-[1.5rem] px-4 py-5 text-white shadow-[0_24px_70px_rgba(0,0,0,0.24)] sm:rounded-[2rem] sm:px-8 sm:py-9">
         <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-[var(--electric)]/25 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 right-[22%] h-px w-52 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-        <div className="relative grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
+        <div className="relative grid gap-4 sm:gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="min-w-0 max-w-2xl">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/55 sm:text-[11px] sm:tracking-[0.2em]">
               <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
               {t("progressEyebrow")}
             </div>
-            <h1 className="mt-4 text-3xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-5xl">
+            <h1 className="mt-2.5 text-2xl font-semibold leading-[1.08] tracking-[-0.045em] sm:mt-4 sm:text-5xl sm:leading-[1.05]">
               {t("greeting")}{name ? `, ${name}` : ""}.
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/62 sm:text-base">
+            <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-5 text-white/62 sm:mt-3 sm:line-clamp-none sm:leading-6 sm:text-base">
               {t("progressDescription")}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 lg:max-w-md lg:justify-end">
-            {goalLabel && (
-              <span className="inline-flex h-10 items-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-3.5 text-xs font-semibold text-white/75 backdrop-blur">
-                <Target className="h-3.5 w-3.5 text-cyan-300" />
-                {goalLabel}
-              </span>
-            )}
-            {latest && (
-              <button
-                type="button"
-                onClick={() => openMeasurement(latest.recorded_at)}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-3.5 text-xs font-semibold text-white/75 transition hover:bg-white/12"
-              >
-                <CalendarDays className="h-3.5 w-3.5" />
-                {formatDate(latest.recorded_at, locale, true)}
-              </button>
-            )}
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:max-w-md lg:justify-end">
+            <div className="flex flex-wrap gap-2">
+              {goalLabel && (
+                <span className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-3 text-xs font-semibold text-white/75 backdrop-blur sm:h-10 sm:px-3.5">
+                  <Target className="h-3.5 w-3.5 text-cyan-300" />
+                  {goalLabel}
+                </span>
+              )}
+              {latest && (
+                <button
+                  type="button"
+                  onClick={() => openMeasurement(latest.recorded_at)}
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/12 sm:h-10 sm:px-3.5"
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  {formatDate(latest.recorded_at, locale, true)}
+                </button>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => openMeasurement()}
-              className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-4 pr-2 text-sm font-bold text-black shadow-[0_10px_30px_rgba(0,0,0,0.25)] transition hover:-translate-y-0.5"
+              className="group inline-flex h-11 w-full items-center justify-center gap-3 rounded-full bg-white pl-4 pr-2 text-sm font-bold text-black shadow-[0_10px_30px_rgba(0,0,0,0.25)] transition hover:-translate-y-0.5 sm:h-12 sm:w-auto"
             >
               <CalendarDays className="h-4 w-4" />
               {t("recordMeasurement")}
@@ -357,7 +359,7 @@ export function DashboardProgressOverview({
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <SummaryCard
           label={t("currentWeight")}
           value={latestWeight != null ? `${formatNumber(latestWeight, locale)} kg` : "—"}
@@ -381,7 +383,7 @@ export function DashboardProgressOverview({
         />
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
+      <section className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-2">
         <MetricBarCard
           kind="weight"
           title={t("weightTrend")}
@@ -400,13 +402,13 @@ export function DashboardProgressOverview({
         />
       </section>
 
-      <section className="titanium-panel overflow-hidden rounded-[1.65rem]">
-        <div className="flex flex-col gap-3 border-b border-black/[0.07] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <section className="titanium-panel min-w-0 overflow-hidden rounded-[1.35rem] sm:rounded-[1.65rem]">
+        <div className="flex flex-col gap-3 border-b border-black/[0.07] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
               {t("last30Days")}
             </p>
-            <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em]">
+            <h2 className="mt-1 text-lg font-semibold tracking-[-0.03em] sm:text-xl">
               {t("measurementHistory")}
             </h2>
           </div>
@@ -417,20 +419,44 @@ export function DashboardProgressOverview({
         </div>
 
         {tableRows.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] border-collapse text-left">
-              <thead>
-                <tr className="text-[11px] font-bold uppercase tracking-[0.13em] text-muted">
-                  <th className="px-5 py-3.5 sm:px-6">{t("date")}</th>
-                  <th className="px-4 py-3.5">{t("weight")}</th>
-                  <th className="px-4 py-3.5">{t("waist")}</th>
-                  <th className="px-4 py-3.5">{t("change")}</th>
-                  <th className="px-5 py-3.5 text-right sm:px-6"><span className="sr-only">{t("edit")}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {tableRows.map((row) => {
-                  return (
+          <>
+            <div className="divide-y divide-black/[0.06] sm:hidden">
+              {tableRows.map((row) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => openMeasurement(row.recorded_at)}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-black/[0.03]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{formatDate(row.recorded_at, locale, true)}</p>
+                    <p className="mt-1 text-xs tabular-nums text-muted">
+                      {row.weight_kg != null ? `${formatNumber(row.weight_kg, locale)} kg` : "—"}
+                      {" · "}
+                      {row.waist_cm != null ? `${formatNumber(row.waist_cm, locale)} cm` : "—"}
+                    </p>
+                  </div>
+                  <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold tabular-nums ${row.tone === "positive" ? "bg-emerald-500/12 text-emerald-700" : row.tone === "negative" ? "bg-rose-500/12 text-rose-700" : "bg-black/[0.045] text-muted"}`}>
+                    <ChangeIcon delta={row.delta} className="h-3 w-3" />
+                    {row.delta != null ? `${row.delta > 0 ? "+" : ""}${formatNumber(row.delta, locale)}` : "—"}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+                </button>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[620px] border-collapse text-left">
+                <thead>
+                  <tr className="text-[11px] font-bold uppercase tracking-[0.13em] text-muted">
+                    <th className="px-5 py-3.5 sm:px-6">{t("date")}</th>
+                    <th className="px-4 py-3.5">{t("weight")}</th>
+                    <th className="px-4 py-3.5">{t("waist")}</th>
+                    <th className="px-4 py-3.5">{t("change")}</th>
+                    <th className="px-5 py-3.5 text-right sm:px-6"><span className="sr-only">{t("edit")}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tableRows.map((row) => (
                     <tr key={row.id} className="group border-t border-black/[0.055] text-sm transition hover:bg-white/65">
                       <td className="px-5 py-4 font-semibold sm:px-6">{formatDate(row.recorded_at, locale, true)}</td>
                       <td className="px-4 py-4 tabular-nums">{row.weight_kg != null ? `${formatNumber(row.weight_kg, locale)} kg` : "—"}</td>
@@ -452,11 +478,11 @@ export function DashboardProgressOverview({
                         </button>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <EmptyMeasurements onAdd={() => openMeasurement()} />
         )}
@@ -491,13 +517,13 @@ function SummaryCard({
   icon: React.ReactNode;
 }) {
   return (
-    <article className="titanium-panel group rounded-[1.35rem] p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(0,0,0,0.09)] sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-muted">{label}</p>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black text-white shadow-sm">{icon}</span>
+    <article className="titanium-panel group rounded-[1.2rem] p-3.5 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(0,0,0,0.09)] sm:rounded-[1.35rem] sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-[11px] font-semibold text-muted sm:text-xs">{label}</p>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black text-white shadow-sm sm:h-8 sm:w-8">{icon}</span>
       </div>
-      <p className="mt-5 text-2xl font-semibold tracking-[-0.04em] tabular-nums">{value}</p>
-      {note && <p className="mt-1 text-[11px] text-muted">{note}</p>}
+      <p className="mt-3 text-xl font-semibold tracking-[-0.04em] tabular-nums sm:mt-5 sm:text-2xl">{value}</p>
+      {note && <p className="mt-1 truncate text-[10px] text-muted sm:text-[11px]">{note}</p>}
     </article>
   );
 }
@@ -533,28 +559,28 @@ function MetricBarCard({
   const latest = data.at(-1)?.value ?? null;
 
   return (
-    <article className="titanium-panel relative overflow-hidden rounded-[1.65rem] p-5 sm:p-6">
+    <article className="titanium-panel relative min-w-0 overflow-hidden rounded-[1.35rem] p-4 sm:rounded-[1.65rem] sm:p-6">
       <div className={`pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full blur-3xl ${isWeight ? "bg-black/8" : "bg-blue-400/15"}`} />
-      <div className="relative flex items-start justify-between gap-3">
-        <div>
+      <div className="relative flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
             {isWeight ? <Scale className="h-3.5 w-3.5" /> : <Ruler className="h-3.5 w-3.5 text-[var(--electric)]" />}
             {title}
           </div>
-          <p className="mt-2 text-3xl font-semibold tracking-[-0.045em] tabular-nums">
+          <p className="mt-2 text-2xl font-semibold tracking-[-0.045em] tabular-nums sm:text-3xl">
             {latest != null ? formatNumber(latest, locale) : "—"}
-            <span className="ml-1 text-base font-medium text-muted">{unit}</span>
+            <span className="ml-1 text-sm font-medium text-muted sm:text-base">{unit}</span>
           </p>
         </div>
         {delta != null && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-white/65 px-2.5 py-1.5 text-xs font-bold tabular-nums text-muted shadow-sm">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-black/[0.07] bg-white/65 px-2.5 py-1.5 text-xs font-bold tabular-nums text-muted shadow-sm">
             <ChangeIcon delta={delta} className="h-3.5 w-3.5" />
             {delta > 0 ? "+" : ""}{formatNumber(delta, locale)} {unit}
           </span>
         )}
       </div>
 
-      <div className="mt-5 h-56">
+      <div className="mt-4 h-48 min-w-0 w-full sm:mt-5 sm:h-56">
         {data.length ? (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
