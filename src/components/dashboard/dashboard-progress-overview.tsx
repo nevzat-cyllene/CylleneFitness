@@ -5,9 +5,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -515,17 +515,15 @@ function MetricBarCard({
       <div className="mt-5 h-56">
         {data.length ? (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart
+            <LineChart
               data={data}
               margin={{ top: 8, right: 2, left: -18, bottom: 0 }}
-              barCategoryGap="28%"
-              baseValue={minimum}
             >
               <CartesianGrid vertical={false} stroke="rgba(16,17,19,0.08)" strokeDasharray="4 6" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={24} tick={{ fill: "#71747a", fontSize: 10 }} />
               <YAxis axisLine={false} tickLine={false} domain={[minimum, maximum]} width={46} tick={{ fill: "#71747a", fontSize: 10 }} tickFormatter={(value) => formatNumber(Number(value), locale)} />
               <Tooltip
-                cursor={{ fill: "rgba(15,16,18,0.035)" }}
+                cursor={{ stroke: "rgba(15,16,18,0.18)", strokeWidth: 1 }}
                 contentStyle={{ border: "1px solid rgba(0,0,0,.09)", borderRadius: 14, boxShadow: "0 14px 35px rgba(0,0,0,.12)" }}
                 labelFormatter={(_, payload) => {
                   const point = payload?.[0]?.payload as { date: string } | undefined;
@@ -533,14 +531,17 @@ function MetricBarCard({
                 }}
                 formatter={(value) => [`${formatNumber(Number(value), locale)} ${unit}`, title]}
               />
-              <Bar
+              <Line
                 dataKey="value"
-                fill={color}
-                radius={[7, 7, 2, 2]}
-                minPointSize={8}
+                type="monotone"
+                stroke={color}
+                strokeWidth={3}
+                dot={{ r: 4.5, fill: color, stroke: "#fff", strokeWidth: 2 }}
+                activeDot={{ r: 6, fill: color, stroke: "#fff", strokeWidth: 2 }}
+                connectNulls
                 isAnimationActive={false}
               />
-            </BarChart>
+            </LineChart>
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-black/10 bg-white/40 px-6 text-center">
