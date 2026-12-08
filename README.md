@@ -17,7 +17,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000/tr](http://localhost:3000/tr).
+live site: https://cyllene-fitness.vercel.app/
 
 ## Supabase setup (required once)
 
